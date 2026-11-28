@@ -13,6 +13,7 @@ What `dev` has gained since the last release, one line per change. CONTRIBUTING.
 
 ## Bugs
 
+- Min/max-filtered textures keep their original appearance. Map sprites can reclaim cache space from effects, and terrain cache cleanup removes obsolete lookup entries.
 - World-map texture preparation checks layer transfers, preserves other mods' GL errors, releases tile snapshots when the rendering context changes and handles external army sprite bounds with MSAA enabled. Army texture copies are spread across map draws.
 - Texture batching preserves rectangle textures across texture units and uses original textures when a render context moves between threads. Deferred army uploads retain reusable layers, and rejected sprites can yield cache slots to new textures.
 - Shared-context uploads refresh changed layers in batches. Effects keep the texture contents selected at draw time, including the default texture. Large texture deletions and terrain cache cleanup use bounded scans. Terrain and sprites draw immediately when the client stack is full, as does terrain with primitive restart enabled. Projective sprite coordinates and all driver-supported clipping planes use native drawing.

@@ -255,8 +255,11 @@ static void arrays_invalidate(void) { arrays_allowed_cached=-1; }
 static void arrays_begin_frame(void) {
     arrays_end_frame();arrays_invalidate();
     ++ta_sprite_cache.pass;
-    if(ta_sprite_cache.pressure && ta_context_ok && ta_cache_owned(ta_current_context()))
+    int reclaim=ta_sprite_cache.reclaim_effects && !arrays_native_texture;
+    if((ta_sprite_cache.pressure || reclaim) && ta_context_ok && ta_cache_owned(ta_current_context())){
+        if(reclaim)ta_reclaim_effect_page(&ta_sprite_cache);
         ta_trim_empty_pages(&ta_sprite_cache);
+    }
     arrays_scene_caps_known=arrays_scene_caps_on=0;
     arrays_projection_capture=0;arrays_projection_dirty=1;
     if(arrays_enabled && arrays_lazy_bindings) (void)arrays_check_context();

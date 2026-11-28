@@ -270,6 +270,14 @@ static void check_sampling_fallbacks(void) {
     assert(!ta_source_parameters(&w,&h,&last,&min,&mag,1,&rgba) && ta_reject_reason==FPS_TEXTURE_FORMAT);
     glTexImage2D(GL_TEXTURE_2D,1,GL_RGBA8,32,32,0,GL_RGBA,GL_UNSIGNED_BYTE,NULL);
     assert(ta_source_parameters(&w,&h,&last,&min,&mag,1,&rgba) && last==1);
+    if(ta_has_reduction){
+        const int modes[]={GL_MIN,GL_MAX,GL_WEIGHTED_AVERAGE_ARB};
+        for(unsigned i=0;i<3;i++){
+            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_REDUCTION_MODE_ARB,modes[i]);
+            assert(ta_source_parameters(&w,&h,&last,&min,&mag,1,&rgba)==(i==2));
+            if(i<2)assert(ta_reject_reason==FPS_TEXTURE_SAMPLING);
+        }
+    }
     glDeleteTextures(1,&texture);assert(glGetError()==GL_NO_ERROR);
 }
 
@@ -407,6 +415,27 @@ static void check_bulk_probe_chains(void) {
         FpsTextureArrayEntry *e=ta_source_slot(&cache,keys[i]);
         assert(e && (e->source==keys[i] && e->decision==1)==(keys[i]==9 || keys[i]==22));
     }
+    unsigned named=0;for(unsigned i=0;i<8;i++)named+=entries[i].source!=0;
+    assert(named==2);
+    cache.pass+=9;ta_trim_terrain_cache(&cache);
+    for(unsigned i=0;i<8;i++)assert(!entries[i].source);
+}
+
+// Effect eviction preserves shared pages and retries the sprite first if capacity already changed.
+static void check_effect_pressure(void) {
+    FpsTextureArrayEntry entries[8]={0};
+    FpsTextureArrayCache cache={.entries=entries,.size=8,.page_count=2,.capacity_epoch=4,.reclaim_epoch=3};
+    for(int p=0;p<2;p++){
+        cache.pages[p]=(FpsTextureArrayPage){.texture=100+p,.layers=2,.used=1,.occupied={TA_LAYER_CAPTURED}};
+        entries[p+1]=(FpsTextureArrayEntry){.source=p+1,.decision=1,.value={.page=p,.array_texture=100+p}};
+    }
+    cache.pages[0].occupied[0]=TA_LAYER_SPRITE;
+    ta_reclaim_effect_page(&cache);
+    assert(cache.pages[1].used==1 && entries[2].decision==1);
+    cache.reclaim_epoch=cache.capacity_epoch;
+    ta_reclaim_effect_page(&cache);
+    assert(cache.pages[0].used==1 && entries[1].decision==1 && entries[1].value.array_texture==100);
+    assert(!cache.pages[1].used && !entries[2].source && cache.capacity_epoch==5);
 }
 
 // Inject one failed allocation and verify the next permitted pass retries the original texture.
@@ -710,6 +739,7 @@ int main(void) {
     check_rejected_slots(source);
     check_probe_chain();
     check_bulk_probe_chains();
+    check_effect_pressure();
     // Failed load observation must survive every context change.
     map_sync_reserve_context(context);assert(map_reserve_failed);
     map_sync_reserve_context(NULL);assert(map_reserve_failed);
