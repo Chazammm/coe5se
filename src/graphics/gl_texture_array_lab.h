@@ -4,6 +4,7 @@
 #define TA_CACHE_SIZE 4096
 #define TA_TERRAIN_CACHE_SIZE 8192
 #define TA_MAX_PAGES 8
+#define TA_SPRITE_LAYERS 256
 #define TA_TEXTURE_RECTANGLE 0x84f5u
 #define TA_BUDGET (128u*1024u*1024u)
 typedef struct {
@@ -14,6 +15,7 @@ typedef struct {
     unsigned texture,min_filter,mag_filter;
     int width,height,last_level,layers,used;
     unsigned char occupied[1024];
+    unsigned effect_views[TA_SPRITE_LAYERS];
 } FpsTextureArrayPage;
 typedef struct {
     unsigned source,last_pass,capacity_epoch,last_retry_pass;
@@ -44,6 +46,8 @@ static _Thread_local unsigned ta_bound_pages[TA_MAX_PAGES];
 static _Thread_local long long ta_state_checks,ta_draw_sessions;
 static _Thread_local HGLRC ta_context,ta_probed_context;
 static _Thread_local int ta_capable;
+static _Thread_local void (WINAPI *ta_storage3d)(unsigned,int,unsigned,int,int,int);
+static _Thread_local void (WINAPI *ta_texture_view)(unsigned,unsigned,unsigned,unsigned,unsigned,unsigned,unsigned,unsigned);
 static _Thread_local int ta_context_ok,ta_context_attempted,ta_state_checked,ta_state_ok,ta_drawing;
 // Only the game thread has a stable lifetime for private GL names and deferred draws.
 static _Thread_local int ta_game_thread;
@@ -332,6 +336,9 @@ static int ta_load_capabilities(void) {
 #endif
 #ifdef _WIN32
     map_transfer_init(major,minor,ext);
+    int views=major>4 || (major==4 && minor>=3) || ta_extension(ext,"GL_ARB_texture_view");
+    ta_storage3d=views?(void *)ta_proc("glTexStorage3D"):NULL;
+    ta_texture_view=views?(void *)ta_proc("glTextureView"):NULL;
     ta_has_restart=major>3 || (major==3 && minor>=1);
     ta_has_nv_restart=ta_extension(ext,"GL_NV_primitive_restart");
     if(map_textures_enabled)ta_init_layer_reader(major,minor,ext);
@@ -387,7 +394,7 @@ static int ta_initialize_context(void) {
     ta_edit_context=ta_visit_context(context,1);
     if(!ta_edit_context)return ta_refuse(FPS_CONTEXT_CHANGED);
     ta_context=context;ta_context_ok=ta_context_attempted=1;
-    ta_sprite_cache.entries=ta_entries;ta_sprite_cache.size=TA_CACHE_SIZE;ta_sprite_cache.layer_limit=256;
+    ta_sprite_cache.entries=ta_entries;ta_sprite_cache.size=TA_CACHE_SIZE;ta_sprite_cache.layer_limit=TA_SPRITE_LAYERS;
     return 1;
 }
 static void array_texture_invalidate_state(void) {ta_state_checked=0;}
@@ -637,8 +644,11 @@ static FpsTextureArrayPage *ta_find_page(FpsTextureArrayCache *cache,int width,i
     ta_bind(0x8c1a,texture);ta_parameter(0x8c1a,0x2801,(int)min);ta_parameter(0x8c1a,0x2800,(int)mag);
     ta_parameter(0x8c1a,0x2802,0x812f);ta_parameter(0x8c1a,0x2803,0x812f);
     ta_parameter(0x8c1a,0x813c,0);ta_parameter(0x8c1a,0x813d,last);
+    int immutable=cache==&ta_sprite_cache && ta_scene_program && ta_texture_view && ta_storage3d;
+    if(immutable)ta_storage3d(0x8c1a,last+1,0x8058,width,height,layers);
     for(int level=0;level<=last;level++) {
-        int w=ta_level_size(width,level),h=ta_level_size(height,level);ta_image3d(0x8c1a,level,0x8058,w,h,layers,0,0x1908,0x1401,NULL);
+        int w=ta_level_size(width,level),h=ta_level_size(height,level);
+        if(!immutable)ta_image3d(0x8c1a,level,0x8058,w,h,layers,0,0x1908,0x1401,NULL);
         int actual=0,actual_height=0;ta_get_level(0x8c1a,level,0x1000,&actual);ta_get_level(0x8c1a,level,0x1001,&actual_height);
         if(actual!=w || actual_height!=h){ta_delete(1,&texture);ta_refuse(FPS_ALLOCATION);return NULL;}
     }
@@ -769,20 +779,8 @@ static int ta_compare_source(const void *a,const void *b) {
     return (left>right)-(left<right);
 }
 
-// Discard changed copies but preserve slots on existing probe chains.
-static void ta_remove_edited_sources(FpsTextureArrayCache *cache,const unsigned *sources,unsigned count) {
-    if(!cache->entries || !count)return;
-    unsigned first=sources[0],last=sources[count-1];
-    int changed=0;
-    for(unsigned i=0;i<cache->size;i++){
-        FpsTextureArrayEntry *entry=&cache->entries[i];
-        if(entry->source<first || entry->source>last)continue;
-        if(!bsearch(&entry->source,sources,count,sizeof *sources,ta_compare_source))continue;
-        ta_release_layer(cache,&entry->value);
-        entry->decision=0;
-        changed=1;
-    }
-    if(!changed)return;
+// Keep invalid slots only where a surviving lookup must probe through them.
+static void ta_trim_probe_chains(FpsTextureArrayCache *cache) {
     unsigned mask=cache->size-1,needed=0;
     // The first lap accounts for lookups that cross the end of the table.
     for(unsigned step=2*cache->size;step>0;){
@@ -797,26 +795,44 @@ static void ta_remove_edited_sources(FpsTextureArrayCache *cache,const unsigned 
         }
     }
 }
-
-static void ta_apply_texture_edits(void) {
-    // Only the render thread drains edits. Workers can publish during the cache scan.
-    static unsigned sources[TA_EDIT_LIMIT];
-    arrays_end_frame();
-    ta_registry_enter();
-    unsigned count=ta_edit_count;
-    if(count<=TA_EDIT_LIMIT)memcpy(sources,ta_edited_sources,count*sizeof *sources);
-    ta_edit_count=0;
-    atomic_store_explicit(&ta_edits_pending,0,memory_order_relaxed);
-    ta_registry_leave();
-    if(count>TA_EDIT_LIMIT){
-        ta_clear_entries(&ta_sprite_cache);ta_clear_entries(&ta_terrain_cache);
-    }else if(count<=8){
+static void ta_remove_edited_sources(FpsTextureArrayCache *cache,const unsigned *sources,unsigned count) {
+    if(!cache->entries || !count)return;
+    unsigned first=sources[0],last=sources[count-1];
+    int changed=0;
+    for(unsigned i=0;i<cache->size;i++){
+        FpsTextureArrayEntry *entry=&cache->entries[i];
+        if(!entry->source || entry->source<first || entry->source>last)continue;
+        if(!bsearch(&entry->source,sources,count,sizeof *sources,ta_compare_source))continue;
+        ta_release_layer(cache,&entry->value);
+        entry->decision=0;
+        changed=1;
+    }
+    if(changed)ta_trim_probe_chains(cache);
+}
+// The render thread owns this scratch space. Local deletes leave the caller's names in order.
+static unsigned ta_edit_work[TA_EDIT_LIMIT];
+static void ta_remove_sources(unsigned *sources,unsigned count) {
+    if(count<=8){
         for(unsigned i=0;i<count;i++)array_texture_remove(sources[i]);
     }else{
         qsort(sources,count,sizeof *sources,ta_compare_source);
         ta_remove_edited_sources(&ta_sprite_cache,sources,count);
         ta_remove_edited_sources(&ta_terrain_cache,sources,count);
     }
+}
+
+static void ta_apply_texture_edits(void) {
+    // Only the render thread drains edits. Workers can publish during the cache scan.
+    arrays_end_frame();
+    ta_registry_enter();
+    unsigned count=ta_edit_count;
+    if(count<=TA_EDIT_LIMIT)memcpy(ta_edit_work,ta_edited_sources,count*sizeof *ta_edit_work);
+    ta_edit_count=0;
+    atomic_store_explicit(&ta_edits_pending,0,memory_order_relaxed);
+    ta_registry_leave();
+    if(count>TA_EDIT_LIMIT){
+        ta_clear_entries(&ta_sprite_cache);ta_clear_entries(&ta_terrain_cache);
+    }else ta_remove_sources(ta_edit_work,count);
 }
 static int ta_prepare(FpsTextureArrayCache *cache,unsigned source,FpsTextureLayer *out,int allow_upload) {
     if(!ta_game_thread || !source || !out || !ta_allowed_state() || !cache->entries)return 0;
@@ -874,6 +890,28 @@ static int ta_prepare(FpsTextureArrayCache *cache,unsigned source,FpsTextureLaye
 static int array_texture_prepare(unsigned source,FpsTextureLayer *out) {
     return ta_prepare(&ta_sprite_cache,source,out,1);
 }
+// A 2D view samples the captured layer with the game's fixed-function effect renderer.
+static unsigned ta_effect_view(unsigned source) {
+    FpsTextureLayer layer;
+    if(!ta_scene_program || !ta_texture_view || !ta_storage3d || !array_texture_prepare(source,&layer))return 0;
+    FpsTextureArrayPage *page=&ta_sprite_cache.pages[layer.page];
+    if((unsigned)layer.layer>=TA_SPRITE_LAYERS)return 0;
+    unsigned *view=&page->effect_views[layer.layer];
+    if(*view)return *view;
+    ta_generate(1,view);
+    if(!*view)return 0;
+    ta_texture_view(*view,0x0de1,page->texture,0x8058,0,layer.mip_count,layer.layer,1);
+    int before=0,levels=0;
+    ta_get_int(0x8069,&before);ta_bind(0x0de1,*view);
+    ta_get_parameter(0x0de1,0x82dc,&levels); // GL_TEXTURE_VIEW_NUM_LEVELS
+    if(levels==layer.mip_count){
+        ta_parameter(0x0de1,0x2801,page->min_filter);ta_parameter(0x0de1,0x2800,page->mag_filter);
+        ta_parameter(0x0de1,0x2802,0x812f);ta_parameter(0x0de1,0x2803,0x812f);
+        ta_parameter(0x0de1,0x813d,page->last_level);
+    }else{ta_delete(1,view);*view=0;}
+    ta_bind(0x0de1,(unsigned)before);
+    return *view;
+}
 static void ta_forget(FpsTextureArrayCache *cache,unsigned source) {
     if(!source || !cache->entries)return;
     unsigned mask=cache->size-1,index=(source*2654435761u)&mask;
@@ -908,6 +946,7 @@ static void ta_trim_empty_pages(FpsTextureArrayCache *cache) {
     for(int i=0;i<cache->page_count;) {
         FpsTextureArrayPage *page=&cache->pages[i];
         if(page->used){i++;continue;}
+        if(cache==&ta_sprite_cache && ta_texture_view)ta_delete(page->layers,page->effect_views);
         ta_delete(1,&page->texture);
         cache->bytes-=(long long)ta_layer_bytes(page->width,page->height,page->last_level)*page->layers;
         int last=--cache->page_count;
@@ -922,11 +961,16 @@ static void ta_trim_empty_pages(FpsTextureArrayCache *cache) {
 }
 #ifdef _WIN32
 static void ta_trim_terrain_cache(FpsTextureArrayCache *cache) {
-    for(unsigned i=0;i<cache->size;) {
+    int changed=0;
+    for(unsigned i=0;i<cache->size;i++) {
         FpsTextureArrayEntry *entry=&cache->entries[i];
-        if(entry->source && cache->pass-entry->last_pass>8)ta_remove(cache,entry->source);
-        else i++;
+        if(entry->source && cache->pass-entry->last_pass>8){
+            ta_release_layer(cache,&entry->value);
+            entry->decision=0;
+            changed=1;
+        }
     }
+    if(changed)ta_trim_probe_chains(cache);
     ta_trim_empty_pages(cache);
 }
 #endif

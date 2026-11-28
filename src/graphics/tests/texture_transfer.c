@@ -399,6 +399,14 @@ static void check_bulk_probe_chains(void) {
     *reused=(FpsTextureArrayEntry){.source=38,.decision=1};
     ta_remove(&cache,38);
     assert(ta_source_slot(&cache,22)->source==22 && ta_source_slot(&cache,9)->source==9);
+    cache.pass=16;
+    ta_source_slot(&cache,22)->last_pass=16;
+    ta_source_slot(&cache,9)->last_pass=8;
+    ta_trim_terrain_cache(&cache);
+    for(unsigned i=0;i<8;i++) {
+        FpsTextureArrayEntry *e=ta_source_slot(&cache,keys[i]);
+        assert(e && (e->source==keys[i] && e->decision==1)==(keys[i]==9 || keys[i]==22));
+    }
 }
 
 // Inject one failed allocation and verify the next permitted pass retries the original texture.
@@ -457,6 +465,69 @@ static DWORD WINAPI edit_shared_texture(void *arg) {
     arrays_glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,64,64,0,GL_RGBA,GL_UNSIGNED_BYTE,pixels);
     assert(!glGetError() && wglMakeCurrent(NULL,NULL));
     return 0;
+}
+
+static void submit_effect_quad(unsigned texture) {
+    const float corners[4][2]={{-1,-1},{1,-1},{1,1},{-1,1}};
+    arrays_bind_probe(GL_TEXTURE_2D,texture);
+    arrays_begin_probe(GL_QUADS);
+    for(int i=0;i<4;i++)arrays_vertex3_probe(corners[i][0],corners[i][1],0);
+    arrays_end_probe();
+}
+
+// Compare the pixels submitted before and after an upload on a sharing context.
+static void check_effect_order(HDC dc,HGLRC owner,HGLRC shared) {
+    unsigned texture;
+    unsigned char image[4*4*4],pixel[4];
+    glGenTextures(1,&texture);
+    arrays_enabled=arrays_lazy_bindings=arrays_native_texture=arrays_scene_scope=1;
+    in_highest=decor_scope=ta_scene_replace=1;
+    glColor4f(1,1,1,1);
+    glTexEnvi(GL_TEXTURE_ENV,GL_TEXTURE_ENV_MODE,GL_MODULATE);
+    for(int named=0;named<=1;named++){
+        glBindTexture(GL_TEXTURE_2D,named?texture:0);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+        memset(image,named?120:40,sizeof image);
+        glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,4,4,0,GL_RGBA,GL_UNSIGNED_BYTE,image);
+    }
+    arrays_begin_frame();submit_effect_quad(0);arrays_end_frame();
+    GLint bound;
+    glGetIntegerv(GL_TEXTURE_BINDING_2D,&bound);
+    glReadPixels(4,4,1,1,GL_RGBA,GL_UNSIGNED_BYTE,pixel);assert(!bound && pixel[0]==40);
+    arrays_begin_frame();submit_effect_quad(texture);
+    if(ta_texture_view && ta_storage3d)assert(arrays_count==4 && arrays_output_texture!=texture);
+    glFinish();
+    assert(wglMakeCurrent(dc,shared));
+    glBindTexture(GL_TEXTURE_2D,texture);memset(image,200,sizeof image);
+    arrays_glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,4,4,0,GL_RGBA,GL_UNSIGNED_BYTE,image);
+    glFinish();assert(!glGetError() && wglMakeCurrent(dc,owner));
+    glBindTexture(GL_TEXTURE_2D,texture);
+    arrays_end_frame();
+    glReadPixels(4,4,1,1,GL_RGBA,GL_UNSIGNED_BYTE,pixel);assert(pixel[0]==120);
+    submit_effect_quad(texture);arrays_end_frame();
+    glReadPixels(4,4,1,1,GL_RGBA,GL_UNSIGNED_BYTE,pixel);assert(pixel[0]==200);
+    __typeof__(ta_texture_view) driver_view=ta_texture_view;
+    ta_texture_view=NULL;
+    arrays_begin_frame();submit_effect_quad(texture);assert(!arrays_count);
+    arrays_end_frame();glReadPixels(4,4,1,1,GL_RGBA,GL_UNSIGNED_BYTE,pixel);
+    assert(pixel[0]==200 && glGetError()==GL_NO_ERROR);
+    ta_texture_view=driver_view;
+    // A wrapping source cannot use the captured layer and must be submitted immediately.
+    assert(coe5seBeforeTextureUpdate(texture));
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_REPEAT);
+    arrays_begin_frame();submit_effect_quad(texture);assert(!arrays_count);
+    arrays_end_frame();glReadPixels(4,4,1,1,GL_RGBA,GL_UNSIGNED_BYTE,pixel);
+    assert(pixel[0]==200 && glGetError()==GL_NO_ERROR);
+    static unsigned deletes[TA_EDIT_LIMIT+12];
+    deletes[TA_EDIT_LIMIT+1]=deletes[TA_EDIT_LIMIT+11]=texture;
+    arrays_real_glDeleteTextures=(void *)glDeleteTextures;
+    arrays_glDeleteTextures(TA_EDIT_LIMIT+12,deletes);
+    assert(!arrays_texture && !glIsTexture(texture) && !glGetError());
+    assert(deletes[TA_EDIT_LIMIT+1]==texture && deletes[TA_EDIT_LIMIT+11]==texture);
+    in_highest=decor_scope=ta_scene_replace=arrays_native_texture=arrays_scene_scope=0;
+    arrays_enabled=arrays_lazy_bindings=0;
 }
 static void check_shared_texture(HDC dc,HGLRC shared,GLuint source) {
     FpsTextureLayer terrain,sprite,unchanged;
@@ -581,7 +652,7 @@ int main(void) {
     HGLRC context=wglCreateContext(dc);
     HGLRC shared=wglCreateContext(dc);
     assert(context && shared && wglShareLists(context,shared) && wglMakeCurrent(dc,context));
-    map_textures_enabled=1;
+    map_textures_enabled=ta_scene_program=1;
     assert(mod_initialize_original_gl() && install_texture_array() && arrays_load_functions());
     assert(arrays_check_context() && ta_initialize_context() && map_copy_image);
     HGLRC (WINAPI *create_attribs)(HDC,HGLRC,const int *)=(void *)wglGetProcAddress("wglCreateContextAttribsARB");
@@ -622,7 +693,8 @@ int main(void) {
     ta_terrain_cache.layer_limit=4;
     check_edits_and_stack(source);
     check_clip_planes();
-    map_texture_pass=0;check_shared_texture(dc,shared,source);map_texture_pass=MAP_TERRAIN;
+    map_texture_pass=0;check_shared_texture(dc,shared,source);
+    check_effect_order(dc,context,shared);map_texture_pass=MAP_TERRAIN;
     assert(wglDeleteContext(shared));
     array_texture_remove(source);
     ta_read_subimage=NULL;

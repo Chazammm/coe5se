@@ -211,11 +211,13 @@ static void arrays_flush(void) {
         if(arrays_output_layered)ta_end_native_replay(saved);
     }
     else {
-        if(arrays_output_texture && !arrays_output_layered) real_gl_bind(0x0de1,arrays_output_texture);
+        if(!arrays_output_layered){
+            real_gl_bind(0x0de1,arrays_output_texture);
+            arrays_binding_dirty=arrays_output_texture!=arrays_texture;
+        }
         arrays_begin_client_session();
         arrays_draw(7,0,(int)arrays_count);
         if(!arrays_client_sessions)arrays_end_client_session();
-        if(arrays_output_texture && !arrays_output_layered) real_gl_bind(0x0de1,arrays_texture);
         arrays_draw_calls++;
     }
     if(arrays_output_layered && shader_ok && !ta_multi_page) array_texture_end_draw();
@@ -281,13 +283,18 @@ static void arrays_begin_probe(unsigned mode) {
             FpsTextureLayer layer;
             if(!arrays_uv_known){arrays_get_float(0x0b03,arrays_uv);arrays_uv_known=1;}
             int layered=!arrays_native_texture && arrays_uv[3]==1.0f && array_texture_prepare(arrays_texture,&layer);
+            // Named effect textures can change on a shared context before this draw is submitted.
+            unsigned output=layered?layer.array_texture:arrays_texture;
+            if(arrays_native_texture && arrays_texture){
+                output=ta_effect_view(arrays_texture);
+                if(!output){arrays_end_frame();real_gl_begin(mode);arrays_native_open=1;return;}
+            }
             int compatible=(layered || arrays_native_texture) && (arrays_count || arrays_client_session || ta_client_stack_room()) &&
                            ta_capture_sampling_allowed(!arrays_count);
             if(texture_array_enabled && !compatible) {
                 arrays_end_frame();arrays_restore_current();
                 real_gl_begin(mode);arrays_native_open=1;return;
             }
-            unsigned output=layered?layer.array_texture:arrays_texture;
             if(arrays_count && ((arrays_output_texture!=output && !(layered && arrays_output_layered && ta_multi_page)) || arrays_output_layered!=layered)) arrays_flush();
             if(!arrays_count){arrays_scissor=clip;arrays_native_env=ta_env_mode;}
             arrays_output_texture=output;arrays_output_layered=layered;arrays_layer_current=layered;
@@ -313,7 +320,8 @@ static void arrays_vertex3_probe(float x,float y,float z) {
     if(arrays_count==ARR_CAPACITY) arrays_flush();
     unsigned index=arrays_count++;ArraysVertex *v=&arrays_vertices[index];v->xyz[0]=x;v->xyz[1]=y;v->xyz[2]=z;
     memcpy(v->uv,arrays_uv,sizeof(v->uv));memcpy(v->rgba,arrays_color,sizeof(v->rgba));
-    v->source_texture=arrays_texture;memcpy(v->source_uv,arrays_uv,sizeof(v->source_uv));
+    v->source_texture=arrays_native_texture?arrays_output_texture:arrays_texture;
+    memcpy(v->source_uv,arrays_uv,sizeof(v->source_uv));
     if(arrays_layer_current){
         v->uv[2]=(float)arrays_layer.layer;v->uv[3]=ta_multi_page?(float)arrays_layer.page:0.0f;
         if(ta_scene_replace && ta_env_mode==0x1e01)v->uv[3]=-1.0f-v->uv[3];
@@ -416,11 +424,15 @@ static void (*arrays_real_glDeleteTextures)(int,const unsigned *);
 static void arrays_glDeleteTextures(int n,const unsigned *ids) {
     int edit=arrays_begin_texture_edit();
     arrays_real_glDeleteTextures(n,ids);
-    for(int i=0;i<n;i++){
-        if(edit==ARR_FOREIGN_EDIT)ta_queue_texture_edit(ids[i]);
-        if(edit==ARR_LOCAL_EDIT){
-            array_texture_remove(ids[i]);
-            if(ids[i]==arrays_texture){arrays_texture=0;arrays_binding_dirty=0;}
+    if(edit==ARR_FOREIGN_EDIT){
+        for(int i=0;i<n;i++)ta_queue_texture_edit(ids[i]);
+    }else if(edit==ARR_LOCAL_EDIT && n>0){
+        for(int i=0;i<n;i++)if(ids[i]==arrays_texture){arrays_texture=0;arrays_binding_dirty=0;break;}
+        while(n>0){
+            int count=n<TA_EDIT_LIMIT?n:TA_EDIT_LIMIT;
+            memcpy(ta_edit_work,ids,(size_t)count*sizeof *ids);
+            ta_remove_sources(ta_edit_work,(unsigned)count);
+            n-=count;ids+=count;
         }
     }
 }
