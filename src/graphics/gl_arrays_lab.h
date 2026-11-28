@@ -281,7 +281,8 @@ static void arrays_begin_probe(unsigned mode) {
             FpsTextureLayer layer;
             if(!arrays_uv_known){arrays_get_float(0x0b03,arrays_uv);arrays_uv_known=1;}
             int layered=!arrays_native_texture && arrays_uv[3]==1.0f && array_texture_prepare(arrays_texture,&layer);
-            int compatible=(layered || arrays_native_texture) && ta_capture_sampling_allowed(!arrays_count);
+            int compatible=(layered || arrays_native_texture) && (arrays_count || arrays_client_session || ta_client_stack_room()) &&
+                           ta_capture_sampling_allowed(!arrays_count);
             if(texture_array_enabled && !compatible) {
                 arrays_end_frame();arrays_restore_current();
                 real_gl_begin(mode);arrays_native_open=1;return;

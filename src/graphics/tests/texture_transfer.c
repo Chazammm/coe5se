@@ -127,6 +127,19 @@ static void check_terrain_order(unsigned source) {
     terrain_rect(0,0,1,1,0,0,1,1);
     assert(replay_calls==2 && replay_rectangle && replay_bias==1.25f && !terrain_count);
     glDisable(TA_TEXTURE_RECTANGLE);glTexEnvf(GL_TEXTURE_FILTER_CONTROL,GL_TEXTURE_LOD_BIAS,0);
+    array_texture_begin_frame();
+    FpsTextureLayer layer;
+    assert(ta_prepare(&ta_terrain_cache,source,&layer,1));
+    int limit=0;
+    glGetIntegerv(GL_MAX_CLIENT_ATTRIB_STACK_DEPTH,&limit);
+    for(int i=0;i<limit;i++)glPushClientAttrib(GL_CLIENT_VERTEX_ARRAY_BIT);
+    terrain_rect(0,0,1,1,0,0,1,1);
+    assert(replay_calls==3 && !terrain_count);
+    for(int i=0;i<limit;i++)glPopClientAttrib();
+    if(ta_has_restart){
+        glEnable(0x8f9d);terrain_rect(0,0,1,1,0,0,1,1);glDisable(0x8f9d);
+        assert(replay_calls==4 && !terrain_count);
+    }
     terrain_scope=0;detail_base=base;array_texture_begin_frame();
 }
 
@@ -224,6 +237,11 @@ static void check_native_draw(unsigned texture) {
     arrays_begin_probe(GL_QUADS);
     assert(arrays_native_open && !arrays_open);
     arrays_tex2_probe(.25f,.5f);arrays_end_probe();
+    arrays_begin_probe(GL_QUADS);assert(arrays_open);arrays_end_probe();arrays_end_frame();
+    int limit=0;glGetIntegerv(GL_MAX_CLIENT_ATTRIB_STACK_DEPTH,&limit);
+    for(int i=0;i<limit;i++)glPushClientAttrib(GL_CLIENT_VERTEX_ARRAY_BIT);
+    arrays_begin_probe(GL_QUADS);assert(arrays_native_open && !arrays_open);arrays_end_probe();
+    for(int i=0;i<limit;i++)glPopClientAttrib();
     arrays_begin_probe(GL_QUADS);assert(arrays_open);arrays_end_probe();arrays_end_frame();
     arrays_enabled=decor_scope=in_highest=ta_scene_replace=0;
     arrays_invalidate();array_texture_begin_frame();
@@ -358,6 +376,29 @@ static void check_probe_chain(void) {
     }
     ta_remove(&cache,16);
     assert(ta_source_slot(&cache,9)->source==9 && ta_source_slot(&cache,7)->source==7);
+}
+
+// A bulk edit may invalidate the middle of a lookup chain crossing slot zero.
+static void check_bulk_probe_chains(void) {
+    FpsTextureArrayEntry entries[8]={0};
+    FpsTextureArrayCache cache={.entries=entries,.size=8};
+    const unsigned keys[]={6,14,22,30,1,9,4,5};
+    for(unsigned i=0;i<8;i++)
+        *ta_source_slot(&cache,keys[i])=(FpsTextureArrayEntry){.source=keys[i],.decision=1};
+    const unsigned edited[]={4,6,14,30};
+    ta_remove_edited_sources(&cache,edited,4);
+    for(unsigned i=0;i<8;i++){
+        FpsTextureArrayEntry *e=ta_source_slot(&cache,keys[i]);
+        assert(e && (e->source==keys[i] && e->decision==1)==
+               (keys[i]==1 || keys[i]==5 || keys[i]==9 || keys[i]==22));
+    }
+    assert(!entries[4].source);
+    FpsTextureArrayEntry *reused=ta_source_slot(&cache,38);
+    assert(reused && !reused->decision);
+    if(reused->source)reused=ta_close_gap(&cache,reused);
+    *reused=(FpsTextureArrayEntry){.source=38,.decision=1};
+    ta_remove(&cache,38);
+    assert(ta_source_slot(&cache,22)->source==22 && ta_source_slot(&cache,9)->source==9);
 }
 
 // Inject one failed allocation and verify the next permitted pass retries the original texture.
@@ -596,6 +637,7 @@ int main(void) {
     check_allocation_retry(source);
     check_rejected_slots(source);
     check_probe_chain();
+    check_bulk_probe_chains();
     // Failed load observation must survive every context change.
     map_sync_reserve_context(context);assert(map_reserve_failed);
     map_sync_reserve_context(NULL);assert(map_reserve_failed);

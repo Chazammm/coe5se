@@ -724,16 +724,18 @@ static FpsTextureArrayEntry *ta_close_gap(FpsTextureArrayCache *cache,FpsTexture
     cache->entries[gap]=(FpsTextureArrayEntry){0};
     return &cache->entries[gap];
 }
-// A full table can admit a new texture by retiring a layerless entry.
+// Reuse invalid slots in the lookup chain, or a rejected key when the table is full.
 static FpsTextureArrayEntry *ta_source_slot(FpsTextureArrayCache *cache,unsigned source) {
     unsigned mask=cache->size-1,index=(source*2654435761u)&mask;
-    FpsTextureArrayEntry *spare=NULL;
+    FpsTextureArrayEntry *invalid=NULL,*spare=NULL;
     for(unsigned i=0;i<cache->size;i++){
         FpsTextureArrayEntry *e=&cache->entries[(index+i)&mask];
-        if(!e->source || e->source==source)return e;
-        if(!spare && e->decision<=0)spare=e;
+        if(e->source==source)return e;
+        if(!e->source)return invalid?invalid:e;
+        if(!invalid && !e->decision)invalid=e;
+        if(!spare && e->decision<0)spare=e;
     }
-    return spare;
+    return invalid?invalid:spare;
 }
 // Foreign contexts can share game textures. Drain edits on the render thread before reusing layers.
 enum { TA_EDIT_LIMIT=TA_CACHE_SIZE+TA_TERRAIN_CACHE_SIZE };
@@ -762,17 +764,59 @@ static void ta_clear_entries(FpsTextureArrayCache *cache) {
     }
     memset(cache->entries,0,cache->size*sizeof *cache->entries);
 }
+static int ta_compare_source(const void *a,const void *b) {
+    unsigned left=*(const unsigned *)a,right=*(const unsigned *)b;
+    return (left>right)-(left<right);
+}
+
+// Discard changed copies but preserve slots on existing probe chains.
+static void ta_remove_edited_sources(FpsTextureArrayCache *cache,const unsigned *sources,unsigned count) {
+    if(!cache->entries || !count)return;
+    unsigned first=sources[0],last=sources[count-1];
+    int changed=0;
+    for(unsigned i=0;i<cache->size;i++){
+        FpsTextureArrayEntry *entry=&cache->entries[i];
+        if(entry->source<first || entry->source>last)continue;
+        if(!bsearch(&entry->source,sources,count,sizeof *sources,ta_compare_source))continue;
+        ta_release_layer(cache,&entry->value);
+        entry->decision=0;
+        changed=1;
+    }
+    if(!changed)return;
+    unsigned mask=cache->size-1,needed=0;
+    // The first lap accounts for lookups that cross the end of the table.
+    for(unsigned step=2*cache->size;step>0;){
+        unsigned i=(--step)&mask;
+        FpsTextureArrayEntry *entry=&cache->entries[i];
+        unsigned source=entry->source;
+        if(step<cache->size && !needed && !entry->decision)entry->source=0;
+        if(needed)needed--;
+        if(source){
+            unsigned distance=(i-source*2654435761u)&mask;
+            if(distance>needed)needed=distance;
+        }
+    }
+}
+
 static void ta_apply_texture_edits(void) {
+    // Only the render thread drains edits. Workers can publish during the cache scan.
+    static unsigned sources[TA_EDIT_LIMIT];
     arrays_end_frame();
     ta_registry_enter();
-    if(ta_edit_count>TA_EDIT_LIMIT){
-        ta_clear_entries(&ta_sprite_cache);ta_clear_entries(&ta_terrain_cache);
-    }else{
-        for(unsigned i=0;i<ta_edit_count;i++)array_texture_remove(ta_edited_sources[i]);
-    }
+    unsigned count=ta_edit_count;
+    if(count<=TA_EDIT_LIMIT)memcpy(sources,ta_edited_sources,count*sizeof *sources);
     ta_edit_count=0;
     atomic_store_explicit(&ta_edits_pending,0,memory_order_relaxed);
     ta_registry_leave();
+    if(count>TA_EDIT_LIMIT){
+        ta_clear_entries(&ta_sprite_cache);ta_clear_entries(&ta_terrain_cache);
+    }else if(count<=8){
+        for(unsigned i=0;i<count;i++)array_texture_remove(sources[i]);
+    }else{
+        qsort(sources,count,sizeof *sources,ta_compare_source);
+        ta_remove_edited_sources(&ta_sprite_cache,sources,count);
+        ta_remove_edited_sources(&ta_terrain_cache,sources,count);
+    }
 }
 static int ta_prepare(FpsTextureArrayCache *cache,unsigned source,FpsTextureLayer *out,int allow_upload) {
     if(!ta_game_thread || !source || !out || !ta_allowed_state() || !cache->entries)return 0;

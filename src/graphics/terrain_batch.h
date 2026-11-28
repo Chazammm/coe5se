@@ -106,7 +106,7 @@ static void terrain_rect(float x,float y,float w,float h,float u,float v,float d
     if(terrain_client_ready<0)terrain_client_ready=terrain_check_client();
     int allow_upload=ta_terrain_cache.attempts-terrain_upload_start<TERRAIN_UPLOADS_PER_PASS;
     if(!terrain_client_ready || !ta_prepare(&ta_terrain_cache,arrays_texture,&layer,allow_upload) ||
-       !ta_capture_sampling_allowed(!terrain_count)) {
+       (!terrain_count && !terrain_submission_available()) || !ta_capture_sampling_allowed(!terrain_count)) {
         terrain_flush();terrain_native_rect(q);return;
     }
     TaScissor clip=ta_read_scissor();
