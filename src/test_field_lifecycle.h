@@ -145,7 +145,7 @@ static int testFieldAllowsSecondUnique(void) {
 }
 
 #ifndef __APPLE__
-// @platform-split test_field_unique: Windows answers newunit's own call of the unique search; Mac's newunit holds a copy of the search, whose count read a step hook answers
+// @platform-split test_field_unique: Windows answers newunit's call of the unique search; Mac's newunit holds a copy of the search, whose count read a step hook answers
 typedef struct {
     int constructing, monster, slot, player, allocations, violation, uniqueBypasses;
     unsigned long thread;
@@ -168,7 +168,7 @@ static int testFieldMonsterUnitFirstHook(int monster) {
 }
 static TestFieldCall testFieldUniqueCall = {RVA_NEW_UNIT_UNIQUE_CALL, RVA_MONSTER_UNIT_FIRST, (void *)testFieldMonsterUnitFirstHook, "new_unit_unique", NULL, 0};
 #else
-// @platform-split test_field_unique: Windows answers newunit's own call of the unique search; Mac's newunit holds a copy of the search, whose count read a step hook answers
+// @platform-split test_field_unique: Windows answers newunit's call of the unique search; Mac's newunit holds a copy of the search, whose count read a step hook answers
 #define NEW_UNIT_UNIQUE_COUNT_READ_WORD 0xb9487908u
 #define UNIT_COUNT_PAGE_OFFSET 0x878
 static const int32_t testFieldNoUnitCount = -1;

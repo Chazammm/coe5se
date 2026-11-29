@@ -13,7 +13,7 @@
  *   copies (item 300, then 301, ...).
  *
  * The fix
- *   Before the game's own restore, the item table and the item count are
+ *   Before the game's restore, the item table and the item count are
  *   copied back from a copy the fan patch takes at startup.
  *   In v5.40 that copy was taken right after the game's backup function. In
  *   v5.41 the backup is built into the game's main function (the separate
@@ -101,7 +101,7 @@ static void hk_find_all_mods(void)
 
 static void hk_restore(void)
 {
-    if (s_items_saved && !fanpatchNetworkGame()) {   /* CoE5SE: the game's own in a network game: 5.42 resets items itself */
+    if (s_items_saved && !fanpatchNetworkGame()) {   /* CoE5SE: the game's in a network game: 5.42 resets items itself */
         int before = last_item_number();
         memcpy(GAME_PTR(void *, VA_ITEMS), s_items_saved, ITEM_TABLE_BYTES);
         *GAME_PTR(int *, VA_ITEM_COUNT) = s_count_saved;

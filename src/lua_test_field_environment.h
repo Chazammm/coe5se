@@ -109,7 +109,11 @@ static int lTestFieldTerrainInfo(lua_State *L) {
     if (id < 0 || id >= TERRAIN_TABLE_MAX || id > G32(RVA_LAST_TERRAIN))
         return refuseTestFieldRead(L, call, "bad_terrain");
     const unsigned char *record = GAME_PTR(RVA_TERRAIN_TABLE + (size_t)id * TERRAIN_SIZE);
-    if (!*record) return refuseTestFieldRead(L, call, "bad_terrain");
+    if (!*record) {
+        lua_pushnil(L);
+        lua_pushstring(L, "bad_terrain");
+        return 2;
+    }
     uint64_t flags;
     unsigned int fortParts;
     memcpy(&flags, record + TERRAIN_FLAGS, sizeof flags);

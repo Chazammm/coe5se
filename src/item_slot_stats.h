@@ -93,7 +93,7 @@ static int itemStatScriptFold(int unit, int ability, int total, int sum) {
     return value ? itemStatCombine(total, value, sum) : total;
 }
 
-// ---- RVA_UNIT_ABILITY_TOTAL: the game's own, or the copy for a unit holding items past position 7 ---------------
+// ---- RVA_UNIT_ABILITY_TOTAL: the game's, or the copy for a unit holding items past position 7 ---------------
 typedef int (*UnitAbilityTotalFn)(int unit, int ability, int add, char *out, int size, int *first);
 static UnitAbilityTotalFn gameUnitAbilityTotal;
 

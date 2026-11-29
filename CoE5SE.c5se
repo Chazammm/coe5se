@@ -8,7 +8,7 @@ newsetting script_log
 onoff
 default 0
 label "Enable copious logs"
-tip "Mods' own lines in coe5mod.log too. For a mod author's bug report."
+tip "Mods' lines in coe5mod.log too. For a mod author's bug report."
 
 newsetting lan_rehearsal
 onoff

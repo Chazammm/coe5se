@@ -1,4 +1,4 @@
-// @platform-split battle_replays: Windows redirects the eof crc and replay fight calls through stubs in a near page, Mac through trampolines
+// @platform-split battle_replays: Windows redirects the aftermath crc, eof crc and replay fight calls through stubs in a near page, Mac through trampolines
 #pragma once
 
 #define REPLAY_END_VERSION 1
@@ -8,6 +8,7 @@
 typedef struct { int crc, winner, scriptCalls; } BattleEnd;
 
 static int battleEofCrc, battleEofCrcSeen;
+static int battleAftermathSeen;
 static int battleScriptCalls;
 static char battleScriptMods[REPLAY_NOTICE_MODS_MAX][MOD_NAME_MAX];
 static int battleScriptModCount, battleScriptModsLeft;
@@ -28,6 +29,7 @@ static void noteBattleScriptCall(const LuaScript *s) {
 static void startBattleRecord(int seed, int x, int y) {
     startLuaBattle(seed, x, y);
     battleEofCrcSeen = 0;
+    battleAftermathSeen = 0;
     battleScriptCalls = 0;
     battleScriptModCount = battleScriptModsLeft = 0;
 }
@@ -48,6 +50,16 @@ static int readBattleEnd(const unsigned char *payload, int size, BattleEnd *end)
 
 static int battleEndsDiffer(const BattleEnd *host, const BattleEnd *replay) {
     return host->crc != replay->crc || host->winner != replay->winner;
+}
+
+typedef enum { REPLAY_END_NO_RECORD, REPLAY_END_NO_END_CRC, REPLAY_END_LEFT_EARLY, REPLAY_END_MATCH, REPLAY_END_DIFFERS } ReplayEndResult;
+static const char *const REPLAY_END_RESULT_WORDS[] = {"no_record", "no_end_crc", "left_early", "match", "differs"};
+
+static ReplayEndResult compareReplayEnd(int recorded, int endCrcSeen, int stoppedEarly, const BattleEnd *host, const BattleEnd *replay) {
+    if (!recorded) return REPLAY_END_NO_RECORD;
+    if (!endCrcSeen) return REPLAY_END_NO_END_CRC;
+    if (stoppedEarly) return REPLAY_END_LEFT_EARLY;
+    return battleEndsDiffer(host, replay) ? REPLAY_END_DIFFERS : REPLAY_END_MATCH;
 }
 
 // ---- The trailer the host's fight adds ----------------------------------------------------------------
@@ -132,6 +144,11 @@ static int battleEofCrcHook(int x, int y) {
     return crc;
 }
 
+static int fightAftermathCrcHook(int x, int y) {
+    battleAftermathSeen = 1;
+    return GAME_FN(int (*)(int, int), RVA_BATTLE_CRC)(x, y);
+}
+
 static u64 (*nextFightTheFight)(u64, u64);
 static u64 fightTheFightHook(u64 x, u64 y) {
     startBattleRecord(G32(RVA_BATTLE_SEED), (int)x, (int)y);
@@ -155,13 +172,14 @@ static int replayFightHook(int x, int y) {
     restoreReplayGameData();
     BattleEnd host = {0}, replay = {battleEofCrcSeen ? battleEofCrc : 0, winner, battleScriptCalls};
     int recorded = file && findReplayChunk(file, size, REPLAY_END_TAG, &payload, &payloadSize) > 0 && readBattleEnd(payload, payloadSize, &host);
-    int differs = recorded && battleEofCrcSeen && battleEndsDiffer(&host, &replay);
-    const char *result = !recorded ? "no_record" : !battleEofCrcSeen ? "no_end_crc" : "match", *store = swapped < 0 ? "none" : "used";
+    ReplayEndResult result = compareReplayEnd(recorded, battleEofCrcSeen, !battleAftermathSeen, &host, &replay);
+    int differs = result == REPLAY_END_DIFFERS;
+    const char *store = swapped < 0 ? "none" : "used";
     if (differs)
         writeLogWarning("battle_replay_compared", "result=differs reason=ends_differ host_crc=%d replay_crc=%d host_winner=%d replay_winner=%d host_script_calls=%d replay_script_calls=%d store=%s",
                         host.crc, replay.crc, host.winner, replay.winner, host.scriptCalls, replay.scriptCalls, store);
     else
-        writeLog("battle_replay_compared", "result=%s host_crc=%d replay_crc=%d host_winner=%d replay_winner=%d host_script_calls=%d replay_script_calls=%d store=%s", result,
+        writeLog("battle_replay_compared", "result=%s host_crc=%d replay_crc=%d host_winner=%d replay_winner=%d host_script_calls=%d replay_script_calls=%d store=%s", REPLAY_END_RESULT_WORDS[result],
                  host.crc, replay.crc, host.winner, replay.winner, host.scriptCalls, replay.scriptCalls, store);
     if (differs && (host.scriptCalls || replay.scriptCalls) && !replayDiffersDue) {
         replayDiffersDue = 1;
@@ -200,8 +218,9 @@ static void installBattleReplayScripts(void) {
     moduleFileName((void *)fightTheFightHook, owner, sizeof owner);
     int ok = installItemSlotReplay() +
              insertWrap(SITE_FIGHT_THE_FIGHT, (void *)fightTheFightHook, (void **)&nextFightTheFight, (WrapPlace){.layer = WRAP_LAYER_OUTERMOST}, owner, NULL) +
+             redirectBattleCall(RVA_FIGHT_AFTERMATH_CRC_CALL, RVA_BATTLE_CRC, (void *)fightAftermathCrcHook, "fight_aftermath_crc") +
              redirectBattleCall(RVA_BATTLE_EOF_CRC_CALL, RVA_BATTLE_CRC, (void *)battleEofCrcHook, "battle_eof_crc") +
              redirectBattleCall(RVA_REPLAY_FIGHT_CALL, RVA_FIGHT_THE_FIGHT, (void *)replayFightHook, "replay_fight");
-    battleReplayScriptsState = ok == 4 ? 1 : -1;
-    writeInstallLog("battle_replay_scripts_installed", ok, 4);
+    battleReplayScriptsState = ok == 5 ? 1 : -1;
+    writeInstallLog("battle_replay_scripts_installed", ok, 5);
 }

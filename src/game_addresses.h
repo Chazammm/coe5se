@@ -1433,6 +1433,8 @@
 #define RVA_BATTLE_ROUND_CRC_CALL              ADDR(        0x0f2465,          0x1003e0a64)
 #define RVA_BATTLE_ROUND_TRACE_CALL            ADDR(        0x0f247d,          0x1003e0a78)
 #define RVA_BATTLE_EOF_CRC_CALL                ADDR(        0x0f3ade,          0x1003e6e14)
+#define RVA_FIGHT_GRID_CLEAR_CALL              ADDR(        0x0f3ac9,          0x1003e6df4)
+#define RVA_FIGHT_AFTERMATH_CRC_CALL           ADDR(        0x0f3554,          0x1003e5da8)
 #define RVA_UNIT_DEATH_TRACE_CALL              ADDR(        0x0bf07e,          0x1003ba4c4)
 #define RVA_DAMAGE_FLAG_BERSERK_DEATH          ADDR_DIFFERS(0x5804c38,         0x106cc64c0)
 #define RVA_DAMAGE_FLAG_UPKEEP                 ADDR_DIFFERS(0x5804c30,         0x106cc64c4)
@@ -1463,6 +1465,7 @@
 #define RVA_BATTLE_IS_TOWER                    ADDR_DIFFERS(0x5804c50,         0x10b84f284)
 #define RVA_BATTLE_IS_SIEGE                    ADDR_DIFFERS(0x5804c54,         0x10c921d10)
 #define RVA_BATTLE_OVER                        ADDR_DIFFERS(0x5804c1c,         0x10c96df3c)
+#define RVA_BATTLE_CLOSING_FRAME               ADDR(        0x5804c00,         0x1069b16b0)
 #define RVA_BATTLE_NOT_A_SIEGE                 ADDR_DIFFERS(0x5804c4c,         0x1069b16b4)
 #define RVA_BATTLE_ATT_RANK_COUNTS             ADDR_DIFFERS(0x64ab8c0,         0x1069f64ac)
 #define RVA_BATTLE_DEF_RANK_COUNTS             ADDR_DIFFERS(0x64ab8d0,         0x1069f64b4)
@@ -2663,6 +2666,9 @@
 #define RVA_PLAYER_HAS_CITADEL                 ADDR(        0x10c7d0,          0x10046c8b4)
 #define RVA_PLANES_ALIKE                       ADDR(        0x253950,          MAC_INLINED)
 #define RVA_PLAYER_CLASS_ABILITY               ADDR(        0x0b0c30,          MAC_INLINED)
+#define RVA_CLI_CONTINUE                       ADDR_DIFFERS(0x5823984,         0x106cd55d4)
+#define RVA_AUTORUN_TURN_LIMIT_TEST            ADDR(        0x091d4c,          0x10038a1b4)
+#define RVA_MOVEHOME_STORE                     ADDR(        0x2c7c3b,          0x10056197c)
 #define RVA_CLASS_ABILITY_NTH                  ADDR(        0x0afef0,          0x10036155c)
 #define RVA_COMMANDER_OWNER                    ADDR(        0x1289c0,          MAC_INLINED)
 #define RVA_BATTLE_REPORTS_BATTLE_READ         ADDR(        0x0f55c5,          0x1003dd160)
@@ -3843,6 +3849,10 @@
 #define RVA_ITEM_USE_SCROLL_LEARN_CALL         ADDR(        WIN_NO_CALL,       0x1004e6908)
 #define RVA_ITEM_USE_SCROLL_LEARN_CALL_2       ADDR(        WIN_NO_CALL,       0x1004e6970)
 #define RVA_ITEM_USE_SCROLL_LEARN_CALL_3       ADDR(        WIN_NO_CALL,       0x1004e69d8)
+#define RVA_ITEM_USE_SPELL_PATH_CALL           ADDR(        0x183fc3,          0x1004e68f4)
+#define RVA_ITEM_USE_SPELL_PATH_CALL_2         ADDR(        0x184087,          0x1004e695c)
+#define RVA_ITEM_USE_SPELL_PATH_CALL_3         ADDR(        0x184114,          0x1004e69c4)
+#define FRAME_ITEM_USE_ITEM                    FRAME_OFFSET(0x000040,          MAC_STORED_DIFFERENTLY)
 #define RVA_LIBRARY_ROW_PATH_LEVEL_CALL        ADDR(        0x2dde09,          0x10035d10c)
 #define RVA_LIBRARY_LEARN_CALL                 ADDR_DIFFERS(0x2de5b6,          0x10035db64)
 #define RVA_USE_LIBRARY_LEARN_CALL             ADDR(        0x2e36fe,          0x10035ca58)
@@ -5609,7 +5619,7 @@
 #define RVA_STR_FONT_FILE_MISSING              ADDR(        0x1c5db58,         0x1007070bc)
 #define RVA_STR_MOD_DIFFERS                    ADDR(        0x1c58cd0,         0x1006fd0c5)
 
-// ---- Site generators' own sites -----------------------------------------------------------------
+// ---- Site generators' sites -----------------------------------------------------------------
 #define MAC_OWN_LIST           no_mac_address__the_mac_generator_keeps_its_own_list
 #define RVA_SWITCH_TABLE_1                     ADDR(        0x053315,          MAC_OWN_LIST)
 #define RVA_SWITCH_TABLE_2                     ADDR(        0x05331d,          MAC_OWN_LIST)

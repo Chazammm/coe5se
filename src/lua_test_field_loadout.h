@@ -97,7 +97,7 @@ static void turnOffTestFieldTraining(void) {
     testFieldTrainingCount = 0;
 }
 
-// @platform-split test_field_spell_level: Windows hooks the spell level reader's entry; Mac points its callers at the hook (macRedirectCalls), and spell_path_expansion.h's own reads through its function pointer
+// @platform-split test_field_spell_level: Windows hooks the spell level reader's entry; Mac points its callers at the hook (macRedirectCalls), and spell_path_expansion.h's reads through its function pointer
 static int turnOnTestFieldTraining(void) {
     if (testFieldTrainingHooks.spellLevel && testFieldTrainingHooks.pathLevel && testFieldTrainingHooks.attackRow) return 1;
     void *pathLevel = gameBase + RVA_UNIT_PATH_LEVEL;

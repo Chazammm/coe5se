@@ -1,6 +1,6 @@
 #pragma once
 
-// ---- Monsters that keep their own weapons --------------------------------------------------------------------------
+// ---- Monsters that keep their weapons --------------------------------------------------------------------------
 static unsigned char *monsterKeepWeapons;
 static int monsterKeepWeaponCount;
 

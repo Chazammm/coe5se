@@ -241,7 +241,7 @@ static void notePickedString(char *copy, const char *line) {
 }
 
 #ifdef __aarch64__
-// @platform-split ritual_string_copy: the cast copies its string with __strlcpy_chk on Mac, the game's own strlcpy on Windows
+// @platform-split ritual_string_copy: the cast copies its string with __strlcpy_chk on Mac, the game's strlcpy on Windows
 typedef size_t (*StringCopyFn)(char *copy, const char *line, size_t size, size_t copySize);
 static StringCopyFn noExplodeCopy;
 static size_t pickedStringCopyHook(char *copy, const char *line, size_t size, size_t copySize) {
@@ -249,7 +249,7 @@ static size_t pickedStringCopyHook(char *copy, const char *line, size_t size, si
     return noExplodeCopy(copy, line, size, copySize);
 }
 #else
-// @platform-split ritual_string_copy: the cast copies its string with __strlcpy_chk on Mac, the game's own strlcpy on Windows
+// @platform-split ritual_string_copy: the cast copies its string with __strlcpy_chk on Mac, the game's strlcpy on Windows
 typedef int (*StringCopyFn)(char *copy, const char *line, int size);
 static StringCopyFn noExplodeCopy;
 static int pickedStringCopyHook(char *copy, const char *line, int size) {

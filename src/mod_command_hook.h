@@ -39,7 +39,7 @@ static void runModCommandLineBody(const char *line, int mod, int level) {
     if (featureOn(FEATURE_RITUAL_EXPANSION) && refusedRitualLine(line, len, mod, level)) return;
     if (featureOn(FEATURE_TABLE_MOVES) && refusedTableLine(line, len, mod, level)) return;
     if (featureOn(FEATURE_SPELL_WORDS) && spellLineHook(line, len, mod, level)) return;
-    if (featureOn(FEATURE_MONSTER_FLAGS) && refusedItemSpellPathLine(line, len, mod, level)) return;
+    if (featureOn(FEATURE_MONSTER_FLAGS) && itemSpellPathLine(line, len, mod, level)) return;
     if (featureOn(FEATURE_SPELL_PATH_WORDS)) line = spellPathLineHook(line, len, mod, level);
     if (!line) return;
     line = offsetNameLineHook(line, len, mod, level);

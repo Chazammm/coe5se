@@ -18,7 +18,3 @@ What `dev` has gained since the last release, one line per change. CONTRIBUTING.
 - Texture batching preserves rectangle textures across texture units and uses original textures when a render context moves between threads. Deferred army uploads retain reusable layers, and rejected sprites can yield cache slots to new textures.
 - Shared-context uploads refresh changed layers in batches. Effects keep the texture contents selected at draw time, including the default texture. Large texture deletions and terrain cache cleanup use bounded scans. Terrain and sprites draw immediately when the client stack is full, as does terrain with primitive restart enabled. Projective sprite coordinates and all driver-supported clipping planes use native drawing.
 - With native plugins loaded, texture batching checks rectangle targets and sampling state between primitives. It respects legacy shaders, per-unit LOD bias and mixed mip formats. Separate shader pipelines and flat-shaded sprites retain native drawing. Restoring a scissor preserves other viewports. Temporary render threads use the native map and scene paths so they can hand off their context safely. Unsupported contexts leave cache registrations available.
-
-## Lua
-
-- Owned test fields support additional stock fortifications and sampled Elemental Plane locations on Windows. `coe5.testFieldTerrainInfo` reports the loaded fort parts and availability.

@@ -271,7 +271,7 @@ static const char *commanderTheName(int commander) {
 }
 #endif
 
-// ---- The AI's buys, as CoE5SE's own code ------------------------------------------------------------
+// ---- The AI's buys, as CoE5SE's code ------------------------------------------------------------
 #if defined(__APPLE__) || defined(COE5SE_BUY_SELFCHECK)
 #define AI_SPAWN_ABILITY_MINO 403
 #define AI_SPAWN_ABILITY_CENT 402

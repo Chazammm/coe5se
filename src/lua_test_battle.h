@@ -69,12 +69,6 @@ static const char *testFieldTerrainProblem(lua_State *L, int terrain) {
     if (!testFieldLoadedTerrainMatches(L, policy)) return "unsupported_terrain";
 #ifndef __APPLE__
     if (!testFieldTemplateAvailable(policy)) return "native_template_unavailable";
-    const TestFieldPlanarPolicy *planar = findTestFieldPlanarPolicy(terrain);
-    if (planar) {
-        for (int i = 0; i < 9; i++)
-            if (i != 4 && !testFieldLoadedTerrainMatches(L, findTestFieldPlanarNeighbour(planar->squares[i].terrain)))
-                return "planar_neighbour_changed";
-    }
 #endif
     return NULL;
 }
@@ -116,7 +110,7 @@ static struct {
     int environmentBorrowed, settingUp, setupComplete, nativeTemplateObserved, customMapReplaced;
     int originalTower, originalSea, originalShipsA, originalShipsD, originalSiege, originalUnderground;
     const TestFieldPlanarPolicy *planar;
-    unsigned char planarPlane[PLANE_SIZE], planarSquares[9][SQUARE_SIZE];
+    unsigned char planarPlane[PLANE_SIZE];
     char nativeTemplate[64];
 #endif
     short army, teamA, teamB;
@@ -142,16 +136,8 @@ static unsigned char *testFieldSquare(void) {
 }
 
 #ifndef __APPLE__
-static unsigned char *testFieldPlanarSquare(int index) {
-    int x = testField.x - 1 + index / 3, y = testField.y - 1 + index % 3;
-    return GAME_PTR(RVA_SQUARE_RECORDS + ((size_t)x * MAP_COLUMN_SQUARES + y) * SQUARE_SIZE);
-}
-
 static void saveTestFieldPlanarContext(void) {
-    if (!testField.planar) return;
-    memcpy(testField.planarPlane, planeRecord(testField.planar->plane), PLANE_SIZE);
-    for (int i = 0; i < 9; i++)
-        if (i != 4) memcpy(testField.planarSquares[i], testFieldPlanarSquare(i), SQUARE_SIZE);
+    if (testField.planar) memcpy(testField.planarPlane, planeRecord(testField.planar->plane), PLANE_SIZE);
 }
 
 static int setTestFieldPlanarContext(void) {
@@ -160,47 +146,30 @@ static int setTestFieldPlanarContext(void) {
     setPlaneField(0, PLANE_W, 0);
     memset(planeRecord(plane), 0, PLANE_SIZE);
     snprintf((char *)planeRecord(plane), PLANE_NAME_SIZE, "%s", policy->planeName);
-    setPlaneField(plane, PLANE_X, testField.x - 1);
-    setPlaneField(plane, PLANE_Y, testField.y - 1);
-    setPlaneField(plane, PLANE_W, 3);
-    setPlaneField(plane, PLANE_H, 3);
+    setPlaneField(plane, PLANE_X, testField.x);
+    setPlaneField(plane, PLANE_Y, testField.y);
+    setPlaneField(plane, PLANE_W, 1);
+    setPlaneField(plane, PLANE_H, 1);
     if (G32(RVA_LAST_PLANE) < plane) G32(RVA_LAST_PLANE) = plane;
-    for (int i = 0; i < 9; i++) {
-        int x = testField.x - 1 + i / 3, y = testField.y - 1 + i % 3;
-        if (GAME_FN(int (*)(int, int), RVA_PLANE_AT)(x, y) != plane) return 0;
-    }
-    for (int i = 0; i < 9; i++) {
-        unsigned char *square = testFieldPlanarSquare(i);
-        const TestFieldPlanarTile *tile = &policy->squares[i];
-        memset(square, 0, SQUARE_SIZE);
-        *(short *)(square + SQUARE_TERRAIN_TYPE) = tile->terrain;
-        *(short *)(square + SQUARE_GROUND) = tile->ground;
-        *(short *)(square + SQUARE_TEMPERATURE) = tile->temperature;
-    }
+    if (GAME_FN(int (*)(int, int), RVA_PLANE_AT)(testField.x, testField.y) != plane) return 0;
+    unsigned char *square = testFieldSquare();
+    *(short *)(square + SQUARE_GROUND) = policy->ground;
+    *(short *)(square + SQUARE_TEMPERATURE) = policy->temperature;
     return 1;
 }
 
 static int testFieldPlanarContextMatches(void) {
     const TestFieldPlanarPolicy *policy = testField.planar;
     if (!policy) return 1;
-    for (int i = 0; i < 9; i++) {
-        const unsigned char *square = testFieldPlanarSquare(i);
-        const TestFieldPlanarTile *tile = &policy->squares[i];
-        int x = testField.x - 1 + i / 3, y = testField.y - 1 + i % 3;
-        if (GAME_FN(int (*)(int, int), RVA_PLANE_AT)(x, y) != policy->plane ||
-            *(const short *)(square + SQUARE_TERRAIN_TYPE) != tile->terrain ||
-            *(const short *)(square + SQUARE_GROUND) != tile->ground ||
-            *(const short *)(square + SQUARE_TEMPERATURE) != tile->temperature) return 0;
-    }
-    return 1;
+    const unsigned char *square = testFieldSquare();
+    return GAME_FN(int (*)(int, int), RVA_PLANE_AT)(testField.x, testField.y) == policy->plane &&
+           *(const short *)(square + SQUARE_TERRAIN_TYPE) == policy->terrain &&
+           *(const short *)(square + SQUARE_GROUND) == policy->ground &&
+           *(const short *)(square + SQUARE_TEMPERATURE) == policy->temperature;
 }
 
 static int testFieldPlanarContextRestored(void) {
-    if (!testField.planar) return 1;
-    if (memcmp(planeRecord(testField.planar->plane), testField.planarPlane, PLANE_SIZE)) return 0;
-    for (int i = 0; i < 9; i++)
-        if (i != 4 && memcmp(testFieldPlanarSquare(i), testField.planarSquares[i], SQUARE_SIZE)) return 0;
-    return 1;
+    return !testField.planar || !memcmp(planeRecord(testField.planar->plane), testField.planarPlane, PLANE_SIZE);
 }
 #endif
 
@@ -230,11 +199,7 @@ static void setTestFieldBattleOver(int on) {
 static void restoreTestFieldPlane(void) {
     if (!testField.planeBorrowed) return;
 #ifndef __APPLE__
-    if (testField.planar) {
-        memcpy(planeRecord(testField.planar->plane), testField.planarPlane, PLANE_SIZE);
-        for (int i = 0; i < 9; i++)
-            if (i != 4) memcpy(testFieldPlanarSquare(i), testField.planarSquares[i], SQUARE_SIZE);
-    }
+    if (testField.planar) memcpy(planeRecord(testField.planar->plane), testField.planarPlane, PLANE_SIZE);
 #endif
     memcpy(planeRecord(0), testField.plane, PLANE_SIZE);
     *(int *)GAME_PTR(RVA_LAST_PLANE) = testField.lastPlane;
@@ -256,7 +221,6 @@ static int restoreTestFieldEnvironment(void) {
 }
 #endif
 
-// Restores the borrowed world and checks it on both close and failed open.
 static int restoreTestFieldWorld(void) {
     int x = testField.x, y = testField.y;
     short *army = (short *)GAME_PTR(RVA_SQUARE_ARMY + ((size_t)x * MAP_COLUMN_SQUARES + y) * 2);
@@ -584,7 +548,6 @@ static int refuseTestFieldOpen(const LuaScript *s, const char *call, TestFieldSp
     return 0;
 }
 
-// Returns the original opening error once the owned field has been rolled back.
 static const char *undoTestFieldOpen(int editor, const char *reason) {
     int cleaned = 1;
     if (editor) cleaned = removeTestFieldUnits();
@@ -638,18 +601,10 @@ static int openTestFieldFrom(lua_State *L, const char *call, int editor) {
 #ifndef __APPLE__
     const TestFieldPlanarPolicy *planar = spec->terrainSpecified ? findTestFieldPlanarPolicy((int)spec->terrain) : NULL;
 #endif
-    int radius = 0;
-#ifndef __APPLE__
-    if (planar) radius = 1;
-#endif
     for (int u = 0; editor && !reason && u < UNIT_TABLE_MAX; u++)
-        if (G16(RVA_UNIT_HP + (size_t)u * UNIT_SIZE) > 0) {
-            int dx = G32(RVA_UNIT_X + (size_t)u * UNIT_SIZE);
-            int dy = G32(RVA_UNIT_X + (size_t)u * UNIT_SIZE + 4);
-            if (dx >= TEST_BATTLE_X - radius && dx <= TEST_BATTLE_X + radius &&
-                dy >= TEST_BATTLE_Y - radius && dy <= TEST_BATTLE_Y + radius)
-                reason = "temporary_square_busy";
-        }
+        if (G16(RVA_UNIT_HP + (size_t)u * UNIT_SIZE) > 0 && G32(RVA_UNIT_X + (size_t)u * UNIT_SIZE) == TEST_BATTLE_X &&
+            G32(RVA_UNIT_X + (size_t)u * UNIT_SIZE + 4) == TEST_BATTLE_Y)
+            reason = "temporary_square_busy";
     if (!reason && (spec->minimumWidth
 #ifndef __APPLE__
         || (editor && spec->terrainSpecified)
@@ -810,8 +765,8 @@ static int openTestFieldFrom(lua_State *L, const char *call, int editor) {
     testField.setupComplete = 1;
     const char *invalid = testFieldEnvironmentProblem();
     if (invalid) {
-        writeLogWarning("test_field_environment_mismatch", "terrain=%d template=%s siege=%d tower=%d at_sea=%d underground=%d plane=%d",
-            terrain, testField.nativeTemplate, G32(RVA_BATTLE_IS_SIEGE), G32(RVA_BATTLE_IS_TOWER),
+        writeLogWarning("test_field_environment_mismatch", "reason=%s terrain=%d template=%s siege=%d tower=%d at_sea=%d underground=%d plane=%d",
+            invalid, terrain, testField.nativeTemplate, G32(RVA_BATTLE_IS_SIEGE), G32(RVA_BATTLE_IS_TOWER),
             G32(RVA_BATTLE_AT_SEA), G32(RVA_BATTLE_PLANE_3_OR_4), GAME_FN(int (*)(int, int), RVA_PLANE_AT)(x, y));
         leaveTestFieldCode();
         int cleaned = closeTestFieldNow();

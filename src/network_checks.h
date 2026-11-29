@@ -226,7 +226,7 @@ static void checkTailModFiles(SaveFile kind, const SaveChunk *modc, const SaveCh
     free(hashes.mods);
 }
 
-// ---- CoE5SE's own binary -------------------------------------------------------------------------
+// ---- CoE5SE's binary -------------------------------------------------------------------------
 #define NETWORK_BINARY_PLATFORMS 2
 static u64 reportedBinaryHashes[NETWORK_BINARY_PLATFORMS];
 static int reportedBinarySeen[NETWORK_BINARY_PLATFORMS];
