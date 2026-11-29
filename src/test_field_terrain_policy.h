@@ -57,6 +57,24 @@ static const TestFieldTerrainPolicy testFieldTerrainPolicies[] = {
     {23, "Citadel", UINT64_C(0x1000001), 2568, "citadel"},
     {17, "Town", UINT64_C(0x1400100001000), 1574, "town"},
     {9, "City", UINT64_C(0x2400500000001), 1831, "city"},
+    {30, "Baron's Castle", UINT64_C(0x1000001), 2821, "greatwall"},
+    {124, "King's Castle", UINT64_C(0x400040101), 2849, "kingscastle"},
+    {154, "Outpost", UINT64_C(0x1), 1547, "outpost"},
+    {199, "Motte and Bailey", UINT64_C(0x100081040), 1546, "palisaden"},
+    {235, "Repaired Old Castle", UINT64_C(0x1001001), 1537, "lowwall"},
+    {329, "Bronze Castle", UINT64_C(0x1000001), 2853, "widebronzewall"},
+    {210, "Granite Citadel", UINT64_C(0x1000001), 2821, "greatwall"},
+    {211, "Granite Citadel", UINT64_C(0x1000001), 2821, "greatwall"},
+    {212, "Fire Citadel", UINT64_C(0x200001000001), 2597, "widebronzewall"},
+    {213, "Fire Citadel", UINT64_C(0x200001000001), 2597, "widebronzewall"},
+    {214, "Fire Citadel", UINT64_C(0x200001000001), 2597, "widebronzewall"},
+    {215, "Cloud Citadel", UINT64_C(0x4001001001), 66069, "cloudcastle"},
+    {216, "Cloud Citadel", UINT64_C(0x4001001001), 66069, "cloudcastle"},
+    {217, "Cloud Citadel", UINT64_C(0x4001001001), 66069, "cloudcastle"},
+    {218, "Coral Citadel", UINT64_C(0x1000005), 2565, "greatwall"},
+    {219, "Coral Citadel", UINT64_C(0x1000005), 2565, "greatwall"},
+    {220, "Coral Citadel", UINT64_C(0x1000005), 2565, "greatwall"},
+    {223, "Nexus", UINT64_C(0x2000004c01200001), 135941, "greatwall"},
     {78, "Coastal Hamlet", UINT64_C(0x100009000), 43, "coastville"},
     {27, "Sea", UINT64_C(0x4000000000001004), 0, NULL},
     {68, "Deep Sea", UINT64_C(0x4000000000001004), 0, NULL},
@@ -82,5 +100,25 @@ static int testFieldTerrainPolicyWater(const TestFieldTerrainPolicy *policy) {
 
 static int testFieldTerrainPolicyMatches(const TestFieldTerrainPolicy *policy, const char *name, uint64_t flags, unsigned int parts) {
     return policy && name && !strcmp(name, policy->name) && flags == policy->requiredFlags && parts == policy->battleFlags;
+}
+
+typedef struct {
+    int terrain, plane;
+    const char *planeName;
+    short ground, temperature;
+} TestFieldPlanarPolicy;
+
+static const TestFieldPlanarPolicy testFieldPlanarPolicies[] = {
+    {210, 8, "Elemental Planes", 18, 25}, {211, 8, "Elemental Planes", 18, 25},
+    {212, 8, "Elemental Planes", 22, 25}, {213, 8, "Elemental Planes", 22, 25}, {214, 8, "Elemental Planes", 17, 25},
+    {215, 8, "Elemental Planes", 21, 25}, {216, 8, "Elemental Planes", 21, 25}, {217, 8, "Elemental Planes", 21, 25},
+    {218, 8, "Elemental Planes", 12, 25}, {219, 8, "Elemental Planes", 12, 25}, {220, 8, "Elemental Planes", 12, 25},
+    {223, 8, "Elemental Planes", 8, 25},
+};
+
+static const TestFieldPlanarPolicy *findTestFieldPlanarPolicy(int terrain) {
+    for (size_t i = 0; i < sizeof testFieldPlanarPolicies / sizeof testFieldPlanarPolicies[0]; i++)
+        if (testFieldPlanarPolicies[i].terrain == terrain) return &testFieldPlanarPolicies[i];
+    return NULL;
 }
 #endif

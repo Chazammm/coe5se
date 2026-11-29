@@ -592,7 +592,7 @@ static int installPopulateAfterVoidHook(void) {
     return populateAfterVoidState > 0;
 }
 
-// @platform-split custom_plane_hooks: Mac's server calls save_game, so it has no server magic write of its own
+// @platform-split custom_plane_hooks: Mac's server calls save_game, so it has no server magic write
 static int installCustomPlaneHooks(void) {
     static const struct { unsigned int callRva, targetRva; void *hook; const char *name; } CALLS[] = {
         {RVA_NEW_GAME_EXTRA_PLANES_CALL,  RVA_CREATE_EXTRA_PLANES, (void *)createExtraPlanesHook, "new_game_extra_planes"},

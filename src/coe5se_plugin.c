@@ -161,6 +161,10 @@ static int indestructibleLine(int item, int on, int mod);
 static void indestructibleBeforePass(int level);
 static void indestructibleCopy(int source, int target);
 static void indestructibleClear(int item);
+static int setItemSpellPath(int item, int level, int path);
+static void itemSpellPathsBeforePass(int level);
+static void itemSpellPathsCopy(int source, int target);
+static void itemSpellPathsClear(int item);
 static void keptItemsBefore(int unit, short kept[20]);
 static void keptItemsAfter(int unit, const short kept[20]);
 static const char *spellPathLineHook(const char *line, size_t len, int mod, int level);
@@ -227,7 +231,7 @@ static void carryCopiedRitualWords(int source, int mod);
 static void clearspecLineHook(const char *line, int level);
 static int itemWordLineHook(const char *line, size_t len, int mod, int level);
 static int declinedItemWordLine(const char *line, size_t len, int mod, int level);
-static int refusedItemSpellPathLine(const char *line, size_t len, int mod, int level);
+static int itemSpellPathLine(const char *line, size_t len, int mod, int level);
 static void battleTokenLineHook(const char *line, size_t len, int level);
 static int battlesizeWidth(int monster);
 static int battlesizeHeight(int monster);
@@ -1671,7 +1675,7 @@ static void installMenuHook(void) {
     writeLog("menu_hook_installed", "base=%p", gameBase);
 }
 
-// ---- CoE5SE's own page: the DLL report, approvals, auto-approve -----------------------------
+// ---- CoE5SE's page: the DLL report, approvals, auto-approve -----------------------------
 
 #define ID_EXIT            9
 #define ID_APPROVE_FIRST   100
@@ -2113,6 +2117,7 @@ static u64 modErrorDialogWrapper(u64 title, u64 text, u64 a3, u64 a4, u64 a5, u6
 #include "custom_afflictions.h"
 #include "affliction_words.h"
 #include "item_indestructible.h"
+#include "item_spell_paths.h"
 #include "item_scry.h"
 #include "affliction_effects.h"
 #include "lan_join_notice.h"

@@ -12,13 +12,13 @@
  * The fix
  *   - The add-afflictions function is hooked: when it makes a unit
  *     Feebleminded, the unit's spell list is rebuilt at once with the game's
- *     own rebuild function, exactly as viewing the card would.
+ *     rebuild function, exactly as viewing the card would.
  *   - Many effects set or clear the bit directly instead, so two more
  *     places check whether a unit's Feebleminded state
  *     has changed since its last rebuild and rebuild once if so: the battle
  *     spell picker, before a spell is chosen, and the unit card, before it is
  *     drawn, so the card shows the right spells the first time it's opened.
- *   - Recovery: no game function removes Feebleminded on its own, in v5.40 or
+ *   - Recovery: no game function removes Feebleminded by itself, in v5.40 or
  *     v5.41. Healing ("cure one affliction", the cure-all on returning from
  *     death) subtracts the bit in place, so recovery is always caught by the
  *     two checks above. (v5.40's remove-afflictions function, hooked before,
@@ -71,7 +71,7 @@ static int is_feeble(int unit)
 
 static int s_in_rebuild;     /* the game's rebuild calls the spell picker in v5.41 */
 
-/* Every rebuild, the game's own or ours, goes through here. The unit is
+/* Every rebuild, the game's or ours, goes through here. The unit is
  * marked first and the picker check is off while it runs: in v5.41 the
  * rebuild function itself calls the spell picker (to drop spells when a unit
  * knows too many), and the picker hook must not start another rebuild in the
@@ -102,7 +102,7 @@ static void hk_add(int unit, unsigned long long bits)
 {
     int before = valid_unit(unit) && is_feeble(unit);
     o_add(unit, bits);
-    if (fanpatchOfficialGame())   /* CoE5SE: the game's own in an official game */
+    if (fanpatchOfficialGame())   /* CoE5SE: the game's in an official game */
         return;
     if (valid_unit(unit) && !before && is_feeble(unit))
         do_rebuild(unit, "became Feebleminded");

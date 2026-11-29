@@ -143,7 +143,7 @@ static int installBanishAftermath(void) {
     return 1;
 }
 #else
-// @platform-split banish: Mac's aftermath calls RVA_UNIT_ABILITY_TOTAL and RVA_RANDOM_RITUAL_SQUARE, whose two bl's CoE5SE points at its own; Windows inlines both, so a stub takes the draw
+// @platform-split banish: Mac's aftermath calls RVA_UNIT_ABILITY_TOTAL and RVA_RANDOM_RITUAL_SQUARE, whose two bl's CoE5SE points at its copies; Windows inlines both, so a stub takes the draw
 static int banishPlaneUnitMac = -1;
 static int banishPlaneTotalMac(int unit, int ability, int add, char *out, int flag, int *out2) {
     banishPlaneUnitMac = unit;

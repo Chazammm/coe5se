@@ -72,7 +72,7 @@
 ---@field like? "Independents"|"Special Monsters"|"Horrors"|"Hades"|"Inferno"|"Celestial"|"Empire"|"Kingdom" the vanilla faction whose rules it takes; Independents when left out
 ---@field color? number[] {r, g, b}, each 0 to 1; the preset's colour when left out
 ---@field home? string its home plane's name, a game plane's or a mod's (a name no plane has is logged once every script has declared its planes, lua_refused reason=unknown_plane field=home, and is no home)
----@field active? "always"|"never"|integer when it is active, for its own-citadel spawns and its wanderers' gate: always, never, or once that many portals are open on its home (1 to 1000)
+---@field active? "always"|"never"|integer when it is active, for its `owncitadel` spawns and its wanderers' gate: always, never, or once that many portals are open on its home (1 to 1000)
 ---@field populate? boolean whether its home's population is owned by the faction
 ---@field wander? "wander"|"indwander"|"infwander"|"hadeswander"|"celwander" the wander word its commanders take
 ---@field wanderGate? boolean
@@ -347,10 +347,10 @@ coe5.gameData = {}
 coe5.playerData = {}
 
 ---Adds a message to a player's Messages window. Only human players get messages.
----With `where` the message carries a square and a unit, as the game's own messages do. Its Go to button
+---With `where` the message carries a square and a unit, as the game's messages do. Its Go to button
 ---centres the map on the square; for a commander's unit it also selects the commander, as the game's
 ---"A Hero" message does, when the commander is the reader's, alive, and not stupid or a loner. A unit alone
----gives its own square; a unit off the map (fled, waiting to reform) gives none, so no Go to.
+---gives its square; a unit off the map (fled, waiting to reform) gives none, so no Go to.
 ---@param player integer|string a player number (0-31), a vanilla faction's name (coe5.factionPlayer's names; a mod's faction 32-47 is refused bad_player), or coe5.message.everyHuman
 ---@param title string cut to 99 characters
 ---@param text string cut to 2047 characters, the game's buffer for it
@@ -475,21 +475,24 @@ function coe5.spawnCommander(player, monster, x, y) end
 
 ---Promotes a unit, as the event action promote <commanderize> "monster" does: the unit becomes `monster` with full
 ---hit points, keeps its experience, kills, items and afflictions, and learns the new monster's start spells in place
----of its own. With commanderize true a plain unit also becomes a commander, with a name the game gives, the new
+---of the old ones. With commanderize true a plain unit also becomes a commander, with a name the game gives, the new
 ---monster's start rituals and no followers; it leaves the army it followed, and sees around it as a recruited
----commander does. A commander stays one and changes in place. A promotion into a unique monster follows the game:
----a living unit of it may be taken instead. In a LAN game, on the host or a client's own unit in its turn.
+---commander does. With joinLeader true too, a unit made a commander goes back into that army, as a take on the army
+---screen does, when its commander is alive on the same square, follows no one, and the army screen would take it
+---(lua_unit_promoted logs joined=1 or 0). A commander stays one and changes in place. A promotion into a unique monster follows the game:
+---a living unit of it may be taken instead. In a LAN game, on the host or a client's unit in its turn.
 ---@param unit integer a living unit
----@param monster integer a monster's index (coe5.findMonster); the unit's own for a promotion that keeps it
+---@param monster integer a monster's index (coe5.findMonster); the unit's for a promotion that keeps it
 ---@param commanderize boolean true to make the unit a commander
+---@param joinLeader? boolean true to keep a unit made a commander in the army it followed
 ---@return integer|nil index the commander's index with commanderize, the unit's without; nil outside a game (reason=no_game), for a unit not in the table or dead (no_unit), a monster index no monster uses (bad_monster), or no free commander record or unit slot (no_free_slot: the monster changed, no commander was made), each logged as lua_refused
-function coe5.promoteUnit(unit, monster, commanderize) end
+function coe5.promoteUnit(unit, monster, commanderize, joinLeader) end
 
----Runs the game's own commander rename for one commander, as key N on the unit stats screen does when the game is
+---Runs the game's commander rename for one commander, as key N on the unit stats screen does when the game is
 ---launched with --rename: the "Rename Commander" box, its field holding the commander's name, with Ok and Cancel. On Ok the
 ---name is written as the game writes it: each % becomes _, each comma a full stop, at most 47 characters, an
 ---empty name included. A player's leader can't be renamed, as in the game. The box waits for the player, so call
----it on the machine where that player plays, in their turn. In a LAN game, a client's rename of its own
+---it on the machine where that player plays, in their turn. In a LAN game, a client's rename of its
 ---commander reaches the host with its turn.
 ---@param commander integer a commander with a living unit
 ---@return string|nil name the name written; nil on Cancel, outside a game (reason=no_game), for a commander with no living unit (dead_commander), or a player's leader (main_commander), each refusal logged as lua_refused
@@ -663,7 +666,7 @@ function coe5.releaseFollower(unit) end
 
 ---Moves one unit of an AI player from the commander it follows to another commander of the same
 ---player on the same square, the game's way: the army screen's transfer, with its rules (no
----stationary unit, none that moves on its own, none led by a wandering commander, no insane
+---stationary unit, none that moves by itself, none led by a wandering commander, no insane
 ---commander's unit) and both
 ---commanders' cached action points reset. Only inside an AI site, for a unit of the player whose AI
 ---turn runs, as coe5.releaseFollower. Refused (lua_refused) and false: the reasons of
@@ -746,7 +749,7 @@ function coe5.builtinOfferChance(id, player) end
 function coe5.guildCount(player, guild, ownSquares) end
 
 ---A monthly offer's fields, for coe5.addShopOffer and coe5.replaceBuiltinOffer. Every field is
----optional for replaceBuiltinOffer, which starts from the built-in offer's own.
+---optional for replaceBuiltinOffer, which starts from the built-in offer's.
 ---@class coe5.ShopRow
 ---@field name? string the monster (addShopOffer needs it)
 ---@field count? integer units, 1-1000 (1)
@@ -1024,7 +1027,7 @@ function coe5.reportBattlesTo(seat) end
 function coe5.addMapEditorLine(line) end
 
 ---Adds a line at the end of the selected commander's orders on the map (the column with Sentry,
----Transfer Units and Use Special Power), drawn as the game draws its own: the icon, the label beside
+---Transfer Units and Use Special Power), drawn as the game draws its lines: the icon, the label beside
 ---it, the hover text. The column's frame grows to hold it. The map draws the column only while a
 ---commander is selected. Past 16 shown lines of all mods (fewer when the screen's bottom comes first),
 ---the mods' lines go on pages: a small box under the column says "Page 1 of 2" and has Previous and
@@ -2874,7 +2877,7 @@ function coe5.keepTraceLines(words) end
 ---room is left out (plane_skipped, and a line on the CoE5SE page). It is filled with one terrain, then
 ---built by like's recipe (CoE5SE's copy of the game's random map generator for that plane) and
 ---generate, then its pieces are stamped. After the game places its rare special terrain, the recipe
----places its own, the zones' swaps run, and a plane with no portal to another plane gets an entrance:
+---places the recipe's, the zones' swaps run, and a plane with no portal to another plane gets an entrance:
 ---a gateway on a flat square of Elysium and one on a land square of the plane, joined both ways,
 ---never on a wall, a portal or a piece. With no such land square after 100 draws, the plane's gateway
 ---goes on any square of it an army can enter, water included; with none, it gets no gateway
@@ -3011,14 +3014,14 @@ function coe5.setTerrainLooks(looks) end
 ---Declares a sprite pack of the running mod, at script load only, as a newspritepack and its spr lines do: `pictures`
 ---is a "./file.tga" (or .png) or "./folder/" (every .tga and .png in it, in name order), or a list of them,
 ---at most 16 pictures. Each picture is drawn from a copy fitted to a 64 or 128 square, bottom-centred. A
----pack is its own mod's: another mod's lines can't name it.
+---pack is its mod's: another mod's lines can't name it.
 ---@param name string
 ---@param pictures string|string[]
 ---@return boolean set false when refused (lua_refused reason=not_at_load, no_name, no_pictures, bad_list, pack_taken, icon_not_found, icon_wrong_case, bad_icon, bad_picture, folder_not_found, folder_wrong_case, bad_folder, empty_folder, too_many_pictures, out_of_memory)
 function coe5.setSpritePack(name, pictures) end
 
 ---Draws the running mod's sprite packs on a terrain (by number or name), at script load only, as a
----selectterr block's terrainscatter and terraincenter lines do: every line or none. Each line is the game's own
+---selectterr block's terrainscatter and terraincenter lines do: every line or none. Each line is the game's
 ---scatter of `count` pieces (1 to 100) of `size` percent of a square (1 to 200), `sway` percent of Forest's (0 to
 ---500, 100 when left out) and `shade` percent (0 to 100, 50 when left out); `clearcenter` (0 to 100 percent of
 ---a square) keeps a circle in the middle clear, as the Brigand Lair's trees do, and with a count of 1
@@ -3027,7 +3030,7 @@ function coe5.setSpritePack(name, pictures) end
 ---state; one with `condition` "snow", "cold" or "snowcold" is a version of the nearest piece above it (in this
 ---call or an earlier one on the terrain), drawn in its place on those squares, and a count of 0 there drops the
 ---piece. Snow on a cold square takes the piece's snowcold versions, else its cold ones, else its snow ones, else
----the piece. A terrain with lines draws only them, in place of the game's own pieces; the latest mod's lines on a
+---the piece. A terrain with lines draws only them, in place of the game's pieces; the latest mod's lines on a
 ---terrain draw it. A mod has at most 64 lines on a terrain, and they draw at most 100 pieces on a square of each
 ---state, counting each piece's versions there in its place and a centred piece as one.
 ---@param terrain integer|string
@@ -3079,7 +3082,7 @@ function coe5.setBattleScatter(scatter) end
 ---in the advance and gather rounds, riders along, and the vehicle's side boards it, front rank first.
 ---`heart`, a monster on the deck: the vehicle stays off the field and survives the fight only if a heart
 ---of its deck lives; without one it fights as a unit. Deck objects need standable to be stood on. A
----monster with the game's `ship` can't have a deck (the game builds its own). `terrain` (a name or a
+---monster with the game's `ship` can't have a deck (the game builds that ship's). `terrain` (a name or a
 ---number): the vehicle carries a site of that terrain, and its owner recruits from it wherever the
 ---vehicle stands, an owned square or not, as from an owned square of that terrain: the terrain's recruit
 ---lists and the game's tests. On a square that already is a place for its owner to recruit, the one
@@ -3367,6 +3370,7 @@ function coe5.loadedContentOrigin(kind, id) end
 ---at most, and none while one lives anywhere (unique_count, unique_exists). An editor field's refusal gives its reason
 ---as the second value. On Windows, minimumWidth is an integer from 32 to 1536. Native setup may make the field wider.
 ---Read the resulting width with coe5.testFieldState().width. Omit minimumWidth for the native default.
+---On Windows, the Granite, Fire, Cloud and Coral Citadels (210 to 220) and the Nexus open with the field's square on plane 8.
 ---@overload fun(field: {commander?: integer, spell?: integer, standIn?: integer, friends?: {[1]: integer, [2]?: integer}[], enemies?: {[1]: integer, [2]?: integer}[], terrain?: integer, allowMultipleUnique?: boolean, emptyEditor?: boolean, minimumWidth?: integer}): boolean, {emptyEditor: boolean|nil, commander: integer, friends: integer[], enemies: integer[]}|string|nil
 ---@param monster integer
 ---@param spell integer|nil
@@ -3424,7 +3428,8 @@ function coe5.stopTestFight() end
 function coe5.closeTestField() end
 
 ---The terrains a test field opens on, as loaded now: a list of terrain numbers among 0 Plain, 2 Forest, 12 Mountains,
----107 Swamp and 117 Desert.
+---107 Swamp and 117 Desert. On Windows also 115 Jungle, the villages, towers, castles, towns and cities, the seas,
+---the Granite, Fire, Cloud and Coral Citadels (210 to 220) and the Nexus (223).
 ---@return integer[] terrains
 function coe5.testFieldTerrains() end
 
@@ -3440,6 +3445,16 @@ function coe5.testFieldEnvironmentInfo() end
 ---@return table|nil state
 ---@return string|nil reason
 function coe5.testFieldEnvironmentState() end
+
+---Read a loaded terrain's native name, flag bits and complete fort parts. On Windows with matching
+---game code. The low byte of fortParts is the native battle-template selector. available reports
+---the owned-field terrain policy and required template checks. Opening can still refuse unsafe
+---world state. When available, plane is the plane used by the owned field and nativeTemplate is
+---the expected stock template, if it has one. The read makes no changes and needs no open field.
+---@param id integer
+---@return {id: integer, name: string, flags: integer, fortParts: integer, available: boolean, reason?: string, plane?: integer, nativeTemplate?: string}|nil info
+---@return string|nil reason bad_terrain or game_code_differs if no record was returned
+function coe5.testFieldTerrainInfo(id) end
 
 ---Verified stock scenery definitions for Windows 5.43, without opening a field.
 ---Version 0 means unavailable. Each type has an exact loaded monster ID, owner, layer, dimensions, standable flag and role.

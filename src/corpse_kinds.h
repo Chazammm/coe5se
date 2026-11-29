@@ -173,7 +173,7 @@ static int takeCorpses(short *corpses, int mask, int n) {
     return taken;
 }
 
-// ---- Custom kinds: newcorpsekind, and CoE5SE's own counts per square --------------------------------
+// ---- Custom kinds: newcorpsekind, and CoE5SE's counts per square --------------------------------
 typedef struct {
     char name[CUSTOM_CORPSE_NAME_SIZE];
     int base;

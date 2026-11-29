@@ -282,6 +282,7 @@ static void carryCopiedItemWords(int source, int mod) {
     copyAffresRules(1, source, target);
     copyHealArmyRules(1, source, target);
     indestructibleCopy(source, target);
+    itemSpellPathsCopy(source, target);
 }
 
 static void clearspecLineHook(const char *line, int level) {
@@ -355,6 +356,8 @@ static int itemWordLineHook(const char *line, size_t len, int mod, int level) {
                           "line=%d item=%.48s max=%d", G32(RVA_MOD_LINE), (const char *)record, ITEM_ABILITY_PAIRS);
             return 1;
         }
+        if (word >= ITEM_WORD_NEWSPELL1 && word <= ITEM_WORD_NEWSPELL3)
+            setItemSpellPath(item, word - ITEM_WORD_NEWSPELL1 + 1, 0);
         writeLog("item_word_added", "word=%.*s value=%d item=%d mod=%d", (int)len, line, value, item, mod);
         return 1;
     }
@@ -374,17 +377,9 @@ static int itemWordLineHook(const char *line, size_t len, int mod, int level) {
         clearAffresRules(1, item);
         clearHealArmyRules(1, item);
         indestructibleClear(item);
+        itemSpellPathsClear(item);
     }
     writeLog("item_words_cleared", "word=%.*s item=%d mod=%d", (int)len, line, item, mod);
-    return 1;
-}
-
-static int refusedItemSpellPathLine(const char *line, size_t len, int mod, int level) {
-    int word = level == 2 ? itemBlockWord(line, len) : 0;
-    if (word < ITEM_WORD_NEWSPELL1 || word > ITEM_WORD_NEWSPELL3 || !strchr(line + len, '"')) return 0;
-    int item = G32(RVA_ITEM_CURRENT);
-    if (G32(RVA_MONSTER_CURRENT) >= 0 || item < 0 || item >= tableRecords(TABLE_ITEM)) return 0;
-    refuseC5mLine(itemBlockWords[word - 1], spellModName(mod), "path_on_item", "line=%d item=%d text=%.40s", G32(RVA_MOD_LINE), item, line + len);
     return 1;
 }
 
@@ -408,6 +403,7 @@ static void monsterTagsBeforePass(int level) {
     if (monsterTags.itemRes) memset(monsterTags.itemRes, 0, (size_t)monsterTags.itemResSize);
     healArmyBeforePass();
     indestructibleBeforePass(level);
+    itemSpellPathsBeforePass(level);
 }
 
 static int monsterTagsInit(void) {

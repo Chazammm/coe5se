@@ -66,9 +66,20 @@ static const char *promoteProblem(lua_Integer unit, lua_Integer monster) {
     return NULL;
 }
 
+static int joinLeaderAfterPromotion(int unit, int leader) {
+    if (leader < 0 || leader >= COMMANDER_TABLE_MAX || leader > G32(RVA_LAST_COMMANDER)) return 0;
+    int leaderUnit = G32(RVA_COMMANDERS + (size_t)leader * COMMANDER_SIZE);
+    if (leaderUnit < 0 || leaderUnit >= UNIT_TABLE_MAX || leaderUnit == unit) return 0;
+    size_t at = (size_t)unit * UNIT_SIZE, leaderAt = (size_t)leaderUnit * UNIT_SIZE;
+    if ((short)G16(RVA_UNIT_HP + leaderAt) <= 0 || G32(RVA_UNITS + leaderAt + UNIT_COMMANDER) >= 0) return 0;
+    if (G32(RVA_UNIT_X + leaderAt) != G32(RVA_UNIT_X + at) || G32(RVA_UNIT_X + 4 + leaderAt) != G32(RVA_UNIT_X + 4 + at))
+        return 0;
+    return transferUnitGame(unit, leader) && G32(RVA_UNITS + at + UNIT_COMMANDER) == leader;
+}
+
 static int lPromoteUnit(lua_State *L) {
     lua_Integer unit = luaL_checkinteger(L, 1), monster = luaL_checkinteger(L, 2);
-    int commanderize = lua_toboolean(L, 3);
+    int commanderize = lua_toboolean(L, 3), joinLeader = lua_toboolean(L, 4), joined = 0;
     const char *problem = promoteProblem(unit, monster);
     if (problem) {
         refuseLuaCall(runningLuaMod(), "coe5.promoteUnit", problem, "unit=%lld monster=%lld", (long long)unit, (long long)monster);
@@ -88,9 +99,10 @@ static int lPromoteUnit(lua_State *L) {
         if (leader >= 0 && leader < COMMANDER_TABLE_MAX) flushCommanderCache(leader);
         int x = G32(RVA_UNIT_X + at), y = G32(RVA_UNIT_X + 4 + at);
         if (owner >= 0 && x >= 0) updateSightHook(owner, x - SPAWN_SIGHT_RADIUS, y - SPAWN_SIGHT_RADIUS, x + SPAWN_SIGHT_RADIUS, y + SPAWN_SIGHT_RADIUS);
+        if (joinLeader) joined = joinLeaderAfterPromotion((int)unit, leader);
     }
-    writeLog("lua_unit_promoted", "mod=%s unit=%lld monster=%lld commander=%d leader=%d", runningLuaMod(), (long long)unit, (long long)monster,
-             commander, leader);
+    writeLog("lua_unit_promoted", "mod=%s unit=%lld monster=%lld commander=%d leader=%d joined=%d", runningLuaMod(), (long long)unit,
+             (long long)monster, commander, leader, joined);
     lua_pushinteger(L, commanderize ? commander : (lua_Integer)unit);
     return 1;
 }

@@ -243,7 +243,7 @@ static double measureUiText(const char *text, float size) {
     return (double)w * (scaled ? (double)pixels / TEXT_SCALED_FONT_PIXELS : 1.0) / (double)uiScaleX();
 }
 
-// ---- coe5.ui.button: a button with a face of its own, on a screen ----------------------------------
+// ---- coe5.ui.button: a button with a separate face, on a screen ----------------------------------
 #define UI_BUTTON_MAX        64
 #define UI_BUTTON_TEXT       100
 #define UI_BUTTON_GAP        7.0f

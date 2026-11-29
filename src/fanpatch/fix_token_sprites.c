@@ -15,7 +15,7 @@
  *
  * The fix
  *   For that call, when the sprite is a mod image or its number is past the
- *   end of the sprite file, the width comes from the game's own sprite-size
+ *   end of the sprite file, the width comes from the game's sprite-size
  *   cache: the same width/height the inventory screen uses, filled in when the
  *   image is first loaded. If that cache has no entry yet, the icon is drawn
  *   square for that frame. The icon stays centred the way the game centres
@@ -111,7 +111,7 @@ static void hk_draw_sprite(unsigned file, unsigned spr, int flags, float x,
     size_t idx;
 
     if (_ReturnAddress() != s_token_ret || file != ITEM_SPRFILE || spr >= MAX_SPRITES
-        || fanpatchOfficialGame()) {   /* CoE5SE: the game's own in an official game */
+        || fanpatchOfficialGame()) {   /* CoE5SE: the game's in an official game */
         o_draw_sprite(file, spr, flags, x, y, width, height, scale);
         return;
     }
