@@ -13,6 +13,8 @@ typedef struct {
 } GuiFrameSites;
 static GuiFrameSites gui_panel,gui_border;
 static int gui_batch_active;
+// The rectangle helper's first instruction as it was when the groups were installed.
+static unsigned char gui_rect_entry[7];
 
 // The five imports read by the native rectangle helper.
 static const uintptr_t gui_imports[]={RVA_GL_ENABLE_CLIENT_STATE,RVA_GL_DISABLE_CLIENT_STATE,
@@ -70,6 +72,8 @@ static int gui_context_ready(void) {
 // Remember the installed instruction so a later mod can take over any piece.
 static void gui_record_site(const unsigned char *site) {
     GuiFrameSites *sites=site<detail_base+RVA_GUI_BORDER_RECT_1?&gui_panel:&gui_border;
+    if(!gui_panel.installed && !gui_border.installed)
+        memcpy(gui_rect_entry,detail_base+RVA_FPS_TERRAIN_RECT_DRAW,sizeof gui_rect_entry);
     if(sites->installed==GUI_PANEL_RECTS)return;
     unsigned i=sites->installed++;
     sites->site[i]=site;
@@ -78,9 +82,8 @@ static void gui_record_site(const unsigned char *site) {
 
 // A complete group must still belong to us before deferring its first rectangle.
 static int gui_owns_group(const GuiFrameSites *sites,unsigned count) {
-    static const unsigned char native_rect_entry[]={0x48,0x81,0xec,0x98,0,0,0};
     if(sites->installed!=count || memcmp(detail_base+RVA_FPS_TERRAIN_RECT_DRAW,
-        native_rect_entry,sizeof(native_rect_entry)))return 0;
+        gui_rect_entry,sizeof gui_rect_entry))return 0;
     for(size_t i=0;i<sizeof(gui_imports)/sizeof(gui_imports[0]);i++)
         if(*gl_import_slot(gui_imports[i])!=gui_expected_imports[i])return 0;
     for(unsigned i=0;i<count;i++)

@@ -583,6 +583,10 @@ int coe5seGraphicsInit(const PluginApi *api,const char *userFolder) {
         mod_log("fps_mod drawing disabled reason=original_gl_exports_unavailable");
     }
 #ifdef _WIN32
+    if((mod_features&MOD_GUI) && !coe5seGameCodeMatches()){
+        mod_features&=~MOD_GUI;
+        mod_log("fps_mod gui_frame_batching disabled reason=game_code_differs");
+    }
     if(mod_features&MOD_GUI){
         int shared_renderer=!!(mod_features&(MOD_RENDERING|MOD_SCENES));
         if(!gui_prepare_imports(shared_renderer) || (!shared_renderer && !arrays_load_functions())){

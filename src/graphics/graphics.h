@@ -3,6 +3,7 @@
 
 int coe5seGraphicsInit(const PluginApi *api, const char *userFolder);
 void coe5seGraphicsNativePluginLoading(void);
+int coe5seGameCodeMatches(void);
 
 #ifdef __APPLE__
 typedef struct {

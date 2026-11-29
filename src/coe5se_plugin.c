@@ -1590,6 +1590,8 @@ static void checkGameCode(void) {
     else writeLogError("game_code_check", "match=0 reason=%s bytes=%zu sha256=%s", gameCodeReason(), size, hex);
 }
 
+int coe5seGameCodeMatches(void) { return gameCodeMatches; }
+
 static void identifyGameBuild(void) {
 #ifdef __APPLE__
     const struct mach_header_64 *header = (const struct mach_header_64 *)gameBase;
