@@ -3418,9 +3418,23 @@ function coe5.fireTestField() end
 
 ---The battle on the test field, as the game fights one; returns when it ends. On an editor field, the field as the battle
 ---left it is kept for coe5.testFieldFinalState(), and the field can only be read until it closes.
----@return false|nil refused false on an editor field when refused (lua_refused): game_code_differs, not_open, not_owner, in_fight, final_read_only, cleanup_unverified, bad_field, bad_unit_table, out_of_memory, not_on_field, ambiguous_token, dead_unit, bad_monster, missing_team_a, missing_team_b (no living unit on a side)
----@return string|nil reason the reason, with that false
-function coe5.fightTestField() end
+---On Windows with nativeReportVersion == 1, request statistics for this editor session with {report=true}.
+---The usual call still returns nothing on success. A completed fight must never be retried on capture failure.
+---@param options? {report: boolean}
+---@return boolean|nil fought true with a requested report, false on editor refusal (lua_refused): game_code_differs, not_open, not_owner, in_fight, final_read_only, cleanup_unverified, bad_field, bad_unit_table, out_of_memory, not_on_field, ambiguous_token, dead_unit, bad_monster, missing_team_a, missing_team_b (no living unit on a side)
+---@return integer|string|nil report the session on capture or the reason on refusal
+---@return string|nil warning report_unavailable when the fight ran but capture failed
+function coe5.fightTestField(options) end
+
+---Windows only. Opens the game's Battle Statistics for the caller's current completed editor field.
+---Optional action labels are consecutive plain strings of 1 to 32 bytes. No campaign messages or replay.
+---@param report integer the session returned by fightTestField
+---@param first? string
+---@param second? string
+---@param third? string
+---@return integer|nil action 1 to 3 in label order, 0 for normal close, nil on refusal
+---@return string|nil reason game_code_differs, not_open, not_owner, in_fight, no_final_state, report_unavailable, report_busy, bad_action, actions_unavailable, field_changed, cleanup_unverified
+function coe5.showTestFieldReport(report, first, second, third) end
 
 ---Ends the test field's running battle (coe5.fightTestField) as the battle screen's skip to the end does:
 ---nothing more drawn, no delay, the battle over. Call it from a BATTLE_WAIT wrap during the battle.
@@ -3600,6 +3614,8 @@ function coe5.setTestFieldActorState(unit, state) end
 ---pointerButtons, lifecycle, multipleUnique, emptyEditor, configuration, cursedRemoval, schoolLevelReduction.
 ---Windows-only optional capabilities include multipleUniquePolicy, battleLogVisibility and clearHeldItems.
 ---battleZoom, battleViewport, battleCenter and nativeMonsterInspectVersion advertise the Windows native presentation APIs.
+---nativeReportVersion == 1 enables editor fight statistics on Windows. Enable "Allow test field battle statistics"
+---in CoE5SE Mod Settings. The default is off.
 ---sceneryVersion advertises verified native scenery editing on supported Windows builds.
 ---and restoreHigherKnown, each 1 or 0; spellRecords, the spell table's size; equipmentPositions, 20; maxBaseSchoolLevel, 3.
 ---Windows adds minimumWidthVersion (1 for supported game code and lifecycle), minimumWidthMin and minimumWidthMax.

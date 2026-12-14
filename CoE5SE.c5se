@@ -17,6 +17,12 @@ restart
 label "Faster Turn Starts"
 tip "Windows only. For mods with many +player triggers. Restart required."
 
+newsetting test_field_report
+onoff
+default 0
+label "Allow test field battle statistics"
+tip "Windows only. Let editor mods request the game statistics screen for their own battles."
+
 newsettingheader "Mac only"
 
 newsetting mac_workshop_list

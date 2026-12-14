@@ -2074,6 +2074,7 @@ static u64 modErrorDialogWrapper(u64 title, u64 text, u64 a3, u64 a4, u64 a5, u6
 #include "lua_test_field_final.h"
 #include "lua_test_field_inspect.h"
 #ifndef __APPLE__
+#include "lua_test_field_report.h"
 #include "lua_test_field_names.h"
 #include "lua_test_field_actor_state.h"
 #include "lua_test_field_log.h"

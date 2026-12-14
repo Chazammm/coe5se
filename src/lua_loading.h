@@ -31,6 +31,7 @@ static const luaL_Reg LUA_COE5[] = {
     {"battleCellToScreen", lBattleCellToScreen}, {"testFieldLoadoutState", lTestFieldLoadoutState},
     {"setTestFieldConfiguration", lSetTestFieldConfiguration}, {"loadedContentOrigin", lLoadedContentOrigin},
 #ifndef __APPLE__
+    {"showTestFieldReport", lShowTestFieldReport},
     {"testFieldEnvironmentInfo", lTestFieldEnvironmentInfo}, {"testFieldEnvironmentState", lTestFieldEnvironmentState},
     {"testFieldTerrainInfo", lTestFieldTerrainInfo},
     {"testFieldWaterState", lTestFieldWaterState},

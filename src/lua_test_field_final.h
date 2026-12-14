@@ -36,7 +36,14 @@ static void noteTestFieldFinalIssue(const char *code, int unit, int x, int y) {
     if (testFieldFinal.issueCount < TEST_FIELD_FINAL_ISSUES) testFieldFinal.issues[testFieldFinal.issueCount++] = (TestFieldFinalIssue){code, unit, x, y};
 }
 
+#ifndef __APPLE__
+static void resetTestFieldReport(void);
+#endif
+
 static void resetTestFieldFinal(void) {
+#ifndef __APPLE__
+    resetTestFieldReport();
+#endif
     free(testFieldFinal.initial);
     free(testFieldFinal.map);
     free(testFieldFinal.units);

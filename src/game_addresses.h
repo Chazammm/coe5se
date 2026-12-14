@@ -4091,6 +4091,8 @@
 #define RVA_MESSAGE_SCREEN                     ADDR(        0x1e1ba0,          0x1004c2498)
 #define RVA_MESSAGE_WINDOW                     ADDR(        0x1e0dc0,          MAC_INLINED)
 #define RVA_BATTLE_STATS_SCREEN                ADDR(        0x1dfcb0,          MAC_INLINED)
+#define RVA_BATTLE_STATS_LAYOUT_CALL           ADDR(        0x1e0ab9,          MAC_INLINED)
+#define RVA_BATTLE_STATS_WAIT_CALL             ADDR(        0x1e0ac3,          MAC_INLINED)
 #define RVA_TURN_MESSAGES_CALL                 ADDR(        0x0947c7,          0x10037b650)
 #define RVA_VIEW_MESSAGES_CALL                 ADDR(        0x0975c8,          0x100380c30)
 #define RVA_MESSAGES_WAIT_CALL                 ADDR(        0x1e2379,          0x1004c2cf0)
