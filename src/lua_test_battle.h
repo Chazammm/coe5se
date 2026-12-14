@@ -30,6 +30,16 @@ static int restoreTestFieldLog(void);
 static int restoreTestFieldZoom(void);
 static void testFieldBattleCenterBegin(void);
 static void testFieldBattleCenterFinish(void);
+static void testFieldCombatZoomBegin(void);
+static void testFieldCombatZoomFinish(void);
+
+// Read the combat camera switch from Mod Settings.
+// @platform-split test_field_combat_zoom: only Windows provides the test field zoom API.
+static int testFieldCombatZoomEnabled(void) {
+    finishReading();
+    const ModSetting *set = findDeclaredSetting(COE5SE_MOD, "test_field_combat_zoom");
+    return set && settingValueNow(set);
+}
 #endif
 static int installBattleMapHooks(void);
 #ifndef __APPLE__
@@ -964,14 +974,16 @@ static void fightTestFieldNow(void) {
     testField.fighting = 1;
 #ifndef __APPLE__
     testFieldBattleCenterBegin();
+    testFieldCombatZoomBegin();
 #endif
     enterTestFieldCode();
     GAME_FN(void (*)(int, int), RVA_FIGHT_THE_FIGHT)(testField.x, testField.y);
     leaveTestFieldCode();
-    testField.fighting = 0;
 #ifndef __APPLE__
+    testFieldCombatZoomFinish();
     testFieldBattleCenterFinish();
 #endif
+    testField.fighting = 0;
 }
 
 static void fireTestFieldNow(void) {
