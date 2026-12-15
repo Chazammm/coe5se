@@ -11,7 +11,14 @@ typedef struct {
     float left, bottom, right, top, currentCell, currentX, currentY;
     const char *unavailable;
 } TestFieldZoomState;
-static TestFieldZoomState testFieldZoom;
+static TestFieldZoomState testFieldZoom, testFieldCombatZoom;
+static unsigned long long testFieldCombatZoomSession;
+static int testFieldCombatZoomDepth;
+
+// Keeps combat camera changes separate from the editor viewport.
+static TestFieldZoomState *testFieldZoomPhase(void) {
+    return testField.fighting ? &testFieldCombatZoom : &testFieldZoom;
+}
 
 static struct {
     unsigned long long session;
@@ -22,11 +29,13 @@ static struct {
 
 static void (*testFieldZoomNative)(int reset);
 
-static int testFieldZoomOwned(void) {
-    return gameCodeMatches && testFieldZoom.active && !testFieldZoom.failed && !testFieldInspectActive &&
-        testField.open && !testField.fighting && !testFieldFinalViewActive() && testField.activePlayer < 0 && testFieldLife.active &&
+// Checks the live owner before applying a saved camera.
+static int testFieldZoomOwned(const TestFieldZoomState *state) {
+    return gameCodeMatches && state->active && !state->failed && !testFieldInspectActive &&
+        testField.open && !testFieldFinalViewActive() && testField.activePlayer < 0 && testFieldLife.active &&
+        (!testField.fighting || testFieldCombatZoomSession == testFieldLife.session) &&
         !testFieldLife.retiring && !testFieldLife.failed && !testFieldLife.pending &&
-        testFieldZoom.session == testFieldLife.session &&
+        state->session == testFieldLife.session &&
         GetCurrentThreadId() == testFieldLife.thread &&
         !_stricmp(testField.owner, testFieldLife.owner) &&
         G32(RVA_ACTIVE_PLAYER) == 0 &&
@@ -178,46 +187,47 @@ TEST_FIELD_PRESERVE_ALL static void testFieldZoomNativeHook(int reset) {
         caller!=(const void *)(GAME_PTR(RVA_BATTLE_CELL_SIZE_CALL_C)+5) &&
         caller!=(const void *)(GAME_PTR(RVA_BATTLE_CELL_SIZE_CALL_D)+5)) return;
     testFieldBattleCenterApply();
-    if (!testFieldZoomOwned()) return;
+    TestFieldZoomState *state = testFieldZoomPhase();
+    if (!testFieldZoomOwned(state)) return;
     float width = testFieldZoomViewportW(), height = testFieldZoomViewportH();
     float oldCell = GF(RVA_BATTLE_CELL_PX);
-    double cell = (double)(height * 0.05f) * testFieldZoom.zoom;
-    double x = testFieldZoom.viewportSet ? testFieldZoom.currentX : *(const float *)GAME_PTR(RVA_BATTLE_VIEW_SCROLL_X);
-    double y = testFieldZoom.viewportSet ? testFieldZoom.currentY : *(const float *)GAME_PTR(RVA_BATTLE_VIEW_SCROLL_Y);
-    int recentered = reset || width != testFieldZoom.viewportW || height != testFieldZoom.viewportH ||
+    double cell = (double)(height * 0.05f) * state->zoom;
+    double x = state->viewportSet ? state->currentX : *(const float *)GAME_PTR(RVA_BATTLE_VIEW_SCROLL_X);
+    double y = state->viewportSet ? state->currentY : *(const float *)GAME_PTR(RVA_BATTLE_VIEW_SCROLL_Y);
+    int recentered = reset || width != state->viewportW || height != state->viewportH ||
                      x != beforeX || y != beforeY;
     if (!isfinite(width) || width <= 0 || !isfinite(height) || height <= 0 ||
         !isfinite(oldCell) || oldCell <= 0) {
         writeLog("test_field_zoom_unverified", "stage=viewport caller=%llx reset=%d w=%g h=%g old_cell=%g",
                  (unsigned long long)((const unsigned char *)caller-gameBase), reset, width, height, oldCell);
-        testFieldZoom.failed = 1; return;
+        state->failed = 1; return;
     }
-    if (testFieldZoom.viewportSet) {
-        if (width!=testFieldZoom.viewportW || height!=testFieldZoom.viewportH) {
+    if (state->viewportSet) {
+        if (width!=state->viewportW || height!=state->viewportH) {
             TestFieldViewportBounds oldBounds,newBounds;
-            if (!testFieldViewportBoundsFor(&testFieldZoom,testFieldZoom.currentCell,
-                                            testFieldZoom.viewportW,testFieldZoom.viewportH,&oldBounds) ||
-                !testFieldViewportBoundsFor(&testFieldZoom,cell,width,height,&newBounds) || testFieldZoom.currentCell<=0) {
-                testFieldZoom.failed=1; return;
+            if (!testFieldViewportBoundsFor(state,state->currentCell,
+                                            state->viewportW,state->viewportH,&oldBounds) ||
+                !testFieldViewportBoundsFor(state,cell,width,height,&newBounds) || state->currentCell<=0) {
+                state->failed=1; return;
             }
             double oldCX=oldBounds.x+oldBounds.width*0.5, oldCY=oldBounds.y+oldBounds.height*0.5;
-            x=newBounds.x+newBounds.width*0.5-((oldCX-x)/testFieldZoom.currentCell)*cell;
-            y=newBounds.y+newBounds.height*0.5-((oldCY-y)/testFieldZoom.currentCell)*cell;
+            x=newBounds.x+newBounds.width*0.5-((oldCX-x)/state->currentCell)*cell;
+            y=newBounds.y+newBounds.height*0.5-((oldCY-y)/state->currentCell)*cell;
         }
     } else if (recentered) {
         x = width * 0.5 - ((width * 0.5 - x) / oldCell) * cell;
         y = height * 0.5 - ((height * 0.5 - y) / oldCell) * cell;
     }
-    if (!testFieldZoomCameraFor(&testFieldZoom,cell,0,0,&x,&y)) {
+    if (!testFieldZoomCameraFor(state,cell,0,0,&x,&y)) {
         writeLog("test_field_zoom_unverified", "stage=camera caller=%llx reset=%d w=%g h=%g cell=%g x=%g y=%g columns=%d",
                  (unsigned long long)((const unsigned char *)caller-gameBase), reset, width, height, cell, x, y, G32(RVA_BATTLE_WIDTH));
-        testFieldZoom.failed = 1; return;
+        state->failed = 1; return;
     }
     GF(RVA_BATTLE_CELL_PX) = (float)cell;
     *(float *)GAME_PTR(RVA_BATTLE_VIEW_SCROLL_X) = (float)x;
     *(float *)GAME_PTR(RVA_BATTLE_VIEW_SCROLL_Y) = (float)y;
-    testFieldZoom.viewportW = width; testFieldZoom.viewportH = height;
-    testFieldZoom.currentCell=(float)cell; testFieldZoom.currentX=(float)x; testFieldZoom.currentY=(float)y;
+    state->viewportW = width; state->viewportH = height;
+    state->currentCell=(float)cell; state->currentX=(float)x; state->currentY=(float)y;
 }
 
 static int installTestFieldZoom(void) {
@@ -263,7 +273,7 @@ static int testFieldViewportPanInstalled;
 static const char *testFieldViewportPanUnavailable;
 
 TEST_FIELD_PRESERVE_ALL static int testFieldViewportPanClamp(void) {
-    if (!testFieldZoomOwned() || !testFieldZoom.viewportSet) return 0;
+    if (!testFieldZoomOwned(&testFieldZoom) || testField.fighting || !testFieldZoom.viewportSet) return 0;
     double cell=GF(RVA_BATTLE_CELL_PX);
     double x=*(const float *)GAME_PTR(RVA_BATTLE_VIEW_SCROLL_X);
     double y=*(const float *)GAME_PTR(RVA_BATTLE_VIEW_SCROLL_Y);
@@ -373,32 +383,58 @@ static int installTestFieldViewportPan(void) {
     return 1;
 }
 
-static int restoreTestFieldZoom(void) {
-    memset(&testFieldBattleCenter, 0, sizeof testFieldBattleCenter);
-    if (!testFieldZoom.active) return 1;
-    if (!gameCodeMatches || !testField.open || testFieldZoom.session != testFieldLife.session ||
+// Restores the native scale and scroll offsets for this session.
+static int restoreTestFieldZoomState(TestFieldZoomState *state) {
+    if (!state->active) return 1;
+    if (!gameCodeMatches || !testField.open || state->session != testFieldLife.session ||
         GetCurrentThreadId() != testFieldLife.thread || _stricmp(testField.owner, testFieldLife.owner)) return 0;
-    GF(RVA_BATTLE_CELL_PX) = testFieldZoom.savedCell;
-    *(float *)GAME_PTR(RVA_BATTLE_VIEW_SCROLL_X) = testFieldZoom.savedX;
-    *(float *)GAME_PTR(RVA_BATTLE_VIEW_SCROLL_Y) = testFieldZoom.savedY;
-    int restored = GF(RVA_BATTLE_CELL_PX) == testFieldZoom.savedCell &&
-        *(const float *)GAME_PTR(RVA_BATTLE_VIEW_SCROLL_X) == testFieldZoom.savedX &&
-        *(const float *)GAME_PTR(RVA_BATTLE_VIEW_SCROLL_Y) == testFieldZoom.savedY;
-    if (restored) { testFieldZoom.active = testFieldZoom.failed = 0; testFieldZoom.session = 0; }
-    if (restored) testFieldZoom.viewportSet=0;
+    GF(RVA_BATTLE_CELL_PX) = state->savedCell;
+    *(float *)GAME_PTR(RVA_BATTLE_VIEW_SCROLL_X) = state->savedX;
+    *(float *)GAME_PTR(RVA_BATTLE_VIEW_SCROLL_Y) = state->savedY;
+    int restored = GF(RVA_BATTLE_CELL_PX) == state->savedCell &&
+        *(const float *)GAME_PTR(RVA_BATTLE_VIEW_SCROLL_X) == state->savedX &&
+        *(const float *)GAME_PTR(RVA_BATTLE_VIEW_SCROLL_Y) == state->savedY;
+    if (restored) { state->active = state->failed = 0; state->session = 0; }
+    if (restored) state->viewportSet=0;
     writeLog("test_field_zoom_restore", "restored=%d", restored);
     return restored;
 }
 
-static const char *testFieldViewProblem(const LuaScript *script) {
+// Allows zoom during the owning editor fight only.
+static void testFieldCombatZoomBegin(void) {
+    if (testField.editor && !testFieldCombatZoom.active && testFieldCombatZoomEnabled()) {
+        testFieldCombatZoomSession = testFieldLife.session;
+        testFieldCombatZoomDepth = testFieldLife.depth + 1;
+    }
+}
+
+// Restores the combat camera before returning to the editor.
+static void testFieldCombatZoomFinish(void) {
+    testFieldCombatZoomSession = 0;
+    if (!restoreTestFieldZoomState(&testFieldCombatZoom))
+        testFieldLife.failed = testFieldLife.pending = 1;
+}
+
+// Releases both camera scopes when the field closes.
+static int restoreTestFieldZoom(void) {
+    memset(&testFieldBattleCenter, 0, sizeof testFieldBattleCenter);
+    testFieldCombatZoomSession = 0;
+    int combatRestored = restoreTestFieldZoomState(&testFieldCombatZoom);
+    return restoreTestFieldZoomState(&testFieldZoom) && combatRestored;
+}
+
+// Keeps viewport changes in setup while allowing combat zoom.
+static const char *testFieldViewProblem(const LuaScript *script, int allowCombat) {
     const char *reason = testFieldReadProblem(script);
     if (reason) return reason;
     if (!testField.editor) return "not_editor_field";
-    if (testField.fighting) return "in_fight";
+    if (testField.fighting && (!allowCombat || testFieldCombatZoomSession != testFieldLife.session))
+        return "in_fight";
     if (testFieldFinalViewActive()) return "final_read_only";
     if (!testFieldLife.active || testFieldLife.retiring || testFieldLife.failed || testFieldLife.pending)
         return "cleanup_unverified";
-    if (testFieldDeploymentBusy || testFieldLife.depth || testFieldLife.overrideDepth)
+    if (testFieldDeploymentBusy || testFieldLife.overrideDepth ||
+        testFieldLife.depth != (testField.fighting ? testFieldCombatZoomDepth : 0))
         return "field_transaction_active";
     if (testFieldInspectActive) return "inspect_active";
     if (GetCurrentThreadId() != testFieldLife.thread) return "wrong_thread";
@@ -407,12 +443,14 @@ static const char *testFieldViewProblem(const LuaScript *script) {
     return NULL;
 }
 
-static const char *testFieldZoomView(lua_State *L, BattleView *view) {
-    const char *reason = testFieldViewProblem(checkLuaScript(L));
+// Reads the projection after checking the field and the caller.
+static const char *testFieldZoomView(lua_State *L, BattleView *view, int allowCombat) {
+    const char *reason = testFieldViewProblem(checkLuaScript(L), allowCombat);
     if (reason) return reason;
+    const TestFieldZoomState *state = testFieldZoomPhase();
     if (testFieldZoom.installed < 0) return testFieldZoom.unavailable;
-    if (testFieldZoom.active && testFieldZoom.session != testFieldLife.session) return "zoom_session_unverified";
-    if (testFieldZoom.failed) return "zoom_unverified";
+    if (state->active && state->session != testFieldLife.session) return "zoom_session_unverified";
+    if (state->failed) return "zoom_unverified";
     BattleView current = {
         .cellSize = GF(RVA_BATTLE_CELL_PX),
         .baseX = *(const float *)GAME_PTR(RVA_BATTLE_VIEW_ORIGIN_X),
@@ -441,7 +479,7 @@ static const char *testFieldZoomView(lua_State *L, BattleView *view) {
 static int lTestFieldZoom(lua_State *L) {
     checkLuaMainThread(L, "coe5.testFieldZoom");
     BattleView view;
-    const char *reason = testFieldZoomView(L, &view);
+    const char *reason = testFieldZoomView(L, &view, 1);
     if (reason) return refuseTestFieldRead(L, "coe5.testFieldZoom", reason);
     lua_createtable(L, 0, 5);
     lua_pushinteger(L, 1); lua_setfield(L, -2, "version");
@@ -457,7 +495,7 @@ static int lTestFieldZoom(lua_State *L) {
 
 static int lTestFieldPointerWheel(lua_State *L) {
     checkLuaMainThread(L, "coe5.testFieldPointerWheel");
-    const char *reason=testFieldViewProblem(checkLuaScript(L));
+    const char *reason=testFieldViewProblem(checkLuaScript(L), 1);
     if(!reason && battleWaiting<=0 && luaSiteDepth[SITE_BATTLE_WAIT]<=0)reason="not_battle_frame";
     if(reason)return refuseTestFieldRead(L,"coe5.testFieldPointerWheel",reason);
     lua_pushinteger(L,(unsigned int)G32(RVA_WHEEL_FRAME));
@@ -469,7 +507,8 @@ static int lSetTestFieldZoom(lua_State *L) {
     double zoom = lua_type(L, 1) == LUA_TNUMBER ? lua_tonumber(L, 1) : NAN;
     const char *reason = !isfinite(zoom) || zoom < TEST_FIELD_ZOOM_MIN || zoom > TEST_FIELD_ZOOM_MAX ? "bad_zoom" : NULL;
     BattleView view;
-    if (!reason) reason = testFieldZoomView(L, &view);
+    TestFieldZoomState *state = testFieldZoomPhase();
+    if (!reason) reason = testFieldZoomView(L, &view, 1);
     if (!reason && (battleDrawing > 0 || luaSiteDepth[SITE_BATTLE_DRAW] > 0)) reason = "draw_read_only";
     if (!reason && battleWaiting <= 0 && luaSiteDepth[SITE_BATTLE_WAIT] <= 0) reason = "not_battle_frame";
     int anchorGiven = !lua_isnoneornil(L, 2) || !lua_isnoneornil(L, 3);
@@ -477,9 +516,9 @@ static int lSetTestFieldZoom(lua_State *L) {
     if (!reason) {
         anchorX = anchorGiven ? lua_type(L, 2) == LUA_TNUMBER ? lua_tonumber(L, 2) : NAN : view.screenW * 0.5;
         anchorY = anchorGiven ? lua_type(L, 3) == LUA_TNUMBER ? lua_tonumber(L, 3) : NAN : view.screenH * 0.5;
-        if (!anchorGiven && testFieldZoom.viewportSet) {
+        if (!anchorGiven && state->viewportSet) {
             TestFieldViewportBounds bounds;
-            if (!testFieldViewportBoundsFor(&testFieldZoom,view.cellSize,view.screenW,view.screenH,&bounds)) reason="invalid_viewport";
+            if (!testFieldViewportBoundsFor(state,view.cellSize,view.screenW,view.screenH,&bounds)) reason="invalid_viewport";
             else { anchorX=bounds.x+bounds.width*0.5; anchorY=bounds.y+bounds.height*0.5; }
         }
         if (!isfinite(anchorX) || !isfinite(anchorY) || anchorX < 0 || anchorY < 0 ||
@@ -489,17 +528,17 @@ static int lSetTestFieldZoom(lua_State *L) {
         double cell = (double)(testFieldZoomViewportH() * 0.05f) * zoom;
         double x = anchorX - view.baseX - ((anchorX - view.baseX - view.cameraX) / view.cellSize) * cell;
         double y = anchorY - view.baseY - ((anchorY - view.baseY - view.cameraY) / view.cellSize) * cell;
-        if (!testFieldZoomCamera(cell, &x, &y)) reason = "invalid_battle_view";
+        if (!testFieldZoomCameraFor(state, cell, view.baseX, view.baseY, &x, &y)) reason = "invalid_battle_view";
         if (!reason && !installTestFieldZoom()) reason = testFieldZoom.unavailable;
         if (!reason) {
-            TestFieldZoomState before = testFieldZoom;
-            if (!testFieldZoom.active) {
-                testFieldZoom.savedCell = view.cellSize; testFieldZoom.savedX = view.cameraX; testFieldZoom.savedY = view.cameraY;
-                testFieldZoom.session = testFieldLife.session; testFieldZoom.active = 1;
+            TestFieldZoomState before = *state;
+            if (!state->active) {
+                state->savedCell = view.cellSize; state->savedX = view.cameraX; state->savedY = view.cameraY;
+                state->session = testFieldLife.session; state->active = 1;
             }
-            testFieldZoom.zoom = (float)zoom;
-            testFieldZoom.viewportW = testFieldZoomViewportW(); testFieldZoom.viewportH = testFieldZoomViewportH();
-            testFieldZoom.currentCell=(float)cell; testFieldZoom.currentX=(float)x; testFieldZoom.currentY=(float)y;
+            state->zoom = (float)zoom;
+            state->viewportW = testFieldZoomViewportW(); state->viewportH = testFieldZoomViewportH();
+            state->currentCell=(float)cell; state->currentX=(float)x; state->currentY=(float)y;
             GF(RVA_BATTLE_CELL_PX) = (float)cell;
             *(float *)GAME_PTR(RVA_BATTLE_VIEW_SCROLL_X) = (float)x;
             *(float *)GAME_PTR(RVA_BATTLE_VIEW_SCROLL_Y) = (float)y;
@@ -512,8 +551,8 @@ static int lSetTestFieldZoom(lua_State *L) {
                 int restored = GF(RVA_BATTLE_CELL_PX) == view.cellSize &&
                     *(const float *)GAME_PTR(RVA_BATTLE_VIEW_SCROLL_X) == view.cameraX &&
                     *(const float *)GAME_PTR(RVA_BATTLE_VIEW_SCROLL_Y) == view.cameraY;
-                if (restored) testFieldZoom = before;
-                else testFieldZoom.failed = 1;
+                if (restored) *state = before;
+                else state->failed = 1;
                 reason = restored ? "zoom_verification_failed" : "zoom_rollback_failed";
             }
             writeLog("test_field_zoom", "session=%llu zoom=%.6f cell=%.6f camera_x=%.6f camera_y=%.6f ok=%d",
@@ -527,7 +566,7 @@ static int lSetTestFieldZoom(lua_State *L) {
 }
 
 static const char *testFieldViewportMutationView(lua_State *L, BattleView *view) {
-    const char *reason=testFieldZoomView(L,view);
+    const char *reason=testFieldZoomView(L,view, 0);
     if (!reason && battleDrawing>0) reason="draw_read_only";
     if (!reason && battleWaiting<=0 && luaSiteDepth[SITE_BATTLE_WAIT]<=0 &&
         luaSiteDepth[SITE_BATTLE_DRAW]<=0) reason="not_battle_frame";
@@ -599,7 +638,7 @@ static int lSetTestFieldViewport(lua_State *L) {
             !testFieldZoomCameraFor(&candidate,view.cellSize,view.baseX,view.baseY,&cameraX,&cameraY)) reason="invalid_battle_view";
         if (!reason && !installTestFieldZoom()) reason=testFieldZoom.unavailable;
         if (!reason && !installTestFieldViewportPan()) reason=testFieldViewportPanUnavailable;
-        if (!reason && (testFieldLife.session!=session || testFieldViewProblem(checkLuaScript(L)))) reason="context_changed";
+        if (!reason && (testFieldLife.session!=session || testFieldViewProblem(checkLuaScript(L), 0))) reason="context_changed";
         if (!reason) reason=testFieldViewportCommit(&view,candidate,zoom,view.cellSize,cameraX,cameraY,"set");
     }
     return testFieldViewportResult(L,call,reason);
@@ -609,7 +648,7 @@ static int lTestFieldViewport(lua_State *L) {
     const char *call="coe5.testFieldViewport";
     checkLuaMainThread(L,call);
     BattleView view;
-    const char *reason=testFieldZoomView(L,&view);
+    const char *reason=testFieldZoomView(L,&view, 0);
     if (!reason && !testFieldZoom.viewportSet) reason="viewport_not_set";
     TestFieldViewportBounds bounds;
     if (!reason && testFieldViewportPanInstalled<=0) reason=testFieldViewportPanUnavailable ? testFieldViewportPanUnavailable : "viewport_pan_unavailable";
@@ -679,7 +718,7 @@ static int lRequestTestFieldBattleCenter(lua_State *L) {
     const char *call="coe5.requestTestFieldBattleCenter";
     checkLuaMainThread(L,call);
     BattleView view;
-    const char *reason=testFieldZoomView(L,&view);
+    const char *reason=testFieldZoomView(L,&view, 0);
     if (!reason && battleDrawing>0) reason="draw_read_only";
     double zoom=0;
     if (!reason) {

@@ -10,6 +10,12 @@ default 0
 label "Enable copious logs"
 tip "Mods' lines in coe5mod.log too. For a mod author's bug report."
 
+newsetting test_field_combat_zoom
+onoff
+default 0
+label "Allow zoom during test field battles"
+tip "Windows only. Allow the editor mod to zoom during its own fight."
+
 newsetting cache_player_arguments
 onoff
 default 0

@@ -3600,6 +3600,8 @@ function coe5.setTestFieldActorState(unit, state) end
 ---pointerButtons, lifecycle, multipleUnique, emptyEditor, configuration, cursedRemoval, schoolLevelReduction.
 ---Windows-only optional capabilities include multipleUniquePolicy, battleLogVisibility and clearHeldItems.
 ---battleZoom, battleViewport, battleCenter and nativeMonsterInspectVersion advertise the Windows native presentation APIs.
+---battleCombatZoom == 1 permits zoom and wheel input during your own editor fight.
+---Enable "Allow zoom during test field battles" in CoE5SE Mod Settings on Windows. The default is off.
 ---sceneryVersion advertises verified native scenery editing on supported Windows builds.
 ---and restoreHigherKnown, each 1 or 0; spellRecords, the spell table's size; equipmentPositions, 20; maxBaseSchoolLevel, 3.
 ---Windows adds minimumWidthVersion (1 for supported game code and lifecycle), minimumWidthMin and minimumWidthMax.
@@ -3787,7 +3789,7 @@ function coe5.battleScreenToCell(uiX, uiY) end
 ---@return number|nil uiY
 function coe5.battleCellToScreen(x, y) end
 
----Windows 5.43 owned idle field view with the supported Clang 23 build. Getter reads validated native globals without
+---Windows 5.43 owned field view with the supported Clang 23 build. Getter reads validated native globals without
 ---installing a hook; values describe the current projection, not proof that pixels were redrawn.
 ---Zoom is relative to viewport-height / 20. Mutations belong after BATTLE_WAIT next() returns;
 ---BATTLE_DRAW is read-only. Wait for a fresh native DRAW before processing mapped input.
@@ -3797,8 +3799,9 @@ function coe5.testFieldZoom() end
 
 ---Changes actual native cell scale/camera, with optional UI-coordinate anchor. Finite zoom 0.1..2;
 ---default anchor is screen centre. Native pan bounds still apply. Retained within the same owned
----field; caller must reapply after rebuilding. Close restores the saved scale/camera. No campaign,
----combat or final-view mutation. Exact supported native code is required; errors are explicit.
+---field. When battleCombatZoom == 1, fightTestField has its own temporary zoom. It restores
+---the camera when the fight ends. Setup zoom is restored on close. Campaigns, fireTestField,
+---the final view and combat viewport edits are excluded.
 ---@param zoom number
 ---@param anchorX? number
 ---@param anchorY? number
@@ -3840,7 +3843,7 @@ function coe5.fitTestFieldViewport() end
 ---@return string|nil reason
 function coe5.panTestFieldViewport(dx,dy) end
 
----Windows owned idle-field input, during BATTLE_WAIT only. Returns
+---Windows owned field input in BATTLE_WAIT, including fights with battleCombatZoom == 1. Returns
 ---the native frame-latched cumulative wheel count as unsigned 32-bit (wraps).
 ---Read-only/non-consuming; compute successive deltas modulo 2^32, initializing
 ---a fresh baseline on entering the field. Discard deltas over menus, text focus,
