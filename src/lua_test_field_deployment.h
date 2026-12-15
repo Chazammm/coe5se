@@ -342,6 +342,11 @@ done:
     if(standMode>=0)setIntField(L,"passabilityMode",standMode);
     if(stand0>=0)setIntField(L,"nativeStand0",stand0);
     if(stand4>=0)setIntField(L,"nativeStand4",stand4);
+    lua_createtable(L,0,3);
+    setBoolField(L,"byteRollbackVerified",byteRollbackVerified);
+    if(stand0>=0)setIntField(L,"nativeStand0",stand0);
+    if(stand4>=0)setIntField(L,"nativeStand4",stand4);
+    lua_setfield(L,-2,"debug");
     lua_pushstring(L,phase);lua_setfield(L,-2,"phase");lua_pushstring(L,kind);lua_setfield(L,-2,"blockerKind");
     setIntField(L,"unit",blockedUnit);setIntField(L,"x",blockedX);setIntField(L,"y",blockedY);setIntField(L,"object",blockedObject);
     if(blockedObject>=0 && !strcmp(kind,"terrain")) {

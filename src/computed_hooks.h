@@ -23,10 +23,10 @@ static void immortalReformAsGame(int unit, int plane, int apply, int *x, int *y,
 }
 
 static unsigned long long unitResistancesHook(int unit) {
-    return ((UnitWordFn)siteEntry(SITE_UNIT_RESISTANCES, (void *)unitResistancesAsGame))(unit);
+    return ((UnitWordFn)siteEntry(SITE_UNIT_TRAIT_FLAGS, (void *)unitResistancesAsGame))(unit);
 }
 static unsigned long long unitFlagsHook(int unit) {
-    return ((UnitWordFn)siteEntry(SITE_UNIT_FLAGS, (void *)unitFlagsAsGame))(unit);
+    return ((UnitWordFn)siteEntry(SITE_UNIT_MOVE_FLAGS, (void *)unitFlagsAsGame))(unit);
 }
 static int unitMaxHpHook(int unit) {
     return ((UnitIntFn)siteEntry(SITE_UNIT_MAX_HP, (void *)unitMaxHpAsGame))(unit);
@@ -45,8 +45,8 @@ static void installBattleTraitReads(CallSite site);
 static int installComputedHook(CallSite site) {
     static int done[SITE_COUNT];
     static const struct { CallSite site; unsigned int rva; void *detour; void **original; } HOOKS[] = {
-        {SITE_UNIT_RESISTANCES, RVA_UNIT_RESISTANCES, (void *)unitResistancesHook, (void **)&gameUnitResistancesWord},
-        {SITE_UNIT_FLAGS, RVA_UNIT_FLAGS, (void *)unitFlagsHook, (void **)&gameUnitFlagsWord},
+        {SITE_UNIT_TRAIT_FLAGS, RVA_UNIT_RESISTANCES, (void *)unitResistancesHook, (void **)&gameUnitResistancesWord},
+        {SITE_UNIT_MOVE_FLAGS, RVA_UNIT_FLAGS, (void *)unitFlagsHook, (void **)&gameUnitFlagsWord},
         {SITE_UNIT_MAX_HP, RVA_UNIT_MAX_HP, (void *)unitMaxHpHook, (void **)&gameUnitMaxHp},
         {SITE_UNIT_BANISHABLE, RVA_UNIT_BANISHABLE, (void *)unitBanishableHook, (void **)&gameUnitBanishable},
         {SITE_IMMORTAL_REFORM, RVA_IMMORTAL_REFORM_PLACE, (void *)immortalReformHook, (void **)&gameReformPlace},

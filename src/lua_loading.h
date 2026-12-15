@@ -28,9 +28,10 @@ static const luaL_Reg LUA_COE5[] = {
     {"inspectTestFieldUnit", lInspectTestFieldUnit}, {"inspectTestFieldItem", lInspectTestFieldItem}, {"testFieldFinalState", lTestFieldFinalState},
     {"inspectTestFieldFinalUnit", lInspectTestFieldFinalUnit}, {"setTestFieldTextFocus", lSetTestFieldTextFocus},
     {"takeTestFieldTextEvents", lTakeTestFieldTextEvents}, {"battleView", lBattleView}, {"battleScreenToCell", lBattleScreenToCell},
-    {"battleCellToScreen", lBattleCellToScreen}, {"testFieldLoadoutState", lTestFieldLoadoutState},
-    {"setTestFieldConfiguration", lSetTestFieldConfiguration}, {"loadedContentOrigin", lLoadedContentOrigin},
+    {"battleCellToScreen", lBattleCellToScreen}, {"testFieldLoadout", lTestFieldLoadoutState},
+    {"setTestFieldLoadout", lSetTestFieldConfiguration}, {"loadedContentOrigin", lLoadedContentOrigin},
 #ifndef __APPLE__
+    {"showTestFieldReport", lShowTestFieldReport},
     {"testFieldEnvironmentInfo", lTestFieldEnvironmentInfo}, {"testFieldEnvironmentState", lTestFieldEnvironmentState},
     {"testFieldTerrainInfo", lTestFieldTerrainInfo},
     {"testFieldWaterState", lTestFieldWaterState},
@@ -41,7 +42,7 @@ static const luaL_Reg LUA_COE5[] = {
     {"setTestFieldDeployment", lSetTestFieldDeployment}, {"testFieldInitialDeployment", lTestFieldInitialDeployment},
     {"setTestFieldMultipleUnique", lSetTestFieldMultipleUnique},
     {"testFieldUnitName", lTestFieldUnitName}, {"setTestFieldUnitName", lSetTestFieldUnitName},
-    {"testFieldActorState", lTestFieldActorState}, {"setTestFieldActorState", lSetTestFieldActorState},
+    {"testFieldUnitCondition", lTestFieldActorState}, {"setTestFieldUnitCondition", lSetTestFieldActorState},
     {"testFieldLogState", lTestFieldLogState}, {"setTestFieldLogVisible", lSetTestFieldLogVisible},
     {"inspectTestFieldMonster", lInspectTestFieldMonster},
     {"testFieldPointerWheel", lTestFieldPointerWheel}, {"testFieldZoom", lTestFieldZoom}, {"setTestFieldZoom", lSetTestFieldZoom},
@@ -65,7 +66,7 @@ static const luaL_Reg LUA_COE5[] = {
     {"dataFolder", lDataFolder}, {"readIni", lReadIni}, {"writeIni", lWriteIni}, {"listIni", lListIni},
     {"deleteIni", lDeleteIni}, {"copyText", lCopyText}, {"drawTestField", lDrawTestField}, {"fireTestField", lFireTestField}, {"fightTestField", lFightTestField}, {"closeTestField", lCloseTestField}, {"addTestFieldUnits", lAddTestFieldUnits}, {"moveTestFieldUnit", lMoveTestFieldUnit}, {"stopTestFight", lStopTestFight}, {"spellInfo", lSpellInfo}, {"lookName", lLookName}, {"saveNewMod", lSaveNewMod}, {"spawnUnit", lSpawnUnit}, {"spawnCommander", lSpawnCommander}, {"promoteUnit", lPromoteUnit}, {"renameCommander", lRenameCommander}, {"newUnits", lNewUnits},
     {"monsterVariant", lMonsterVariant}, {"portalExits", lPortalExits}, {"onPortalCrossing", lOnPortalCrossing}, {"squareUnits", lSquareUnits}, {"revealMap", lRevealMap}, {"modEvents", lModEvents}, {"runModEvent", lRunModEvent}, {"centerMap", lCenterMap}, {"viewArmy", lViewArmy}, {"armies", lArmies}, {"route", lRoute},
-    {"scrapRitualPlan", lScrapRitualPlan}, {"planRitual", lPlanRitual}, {"aiRitualBad", lAiRitualBad}, {"aiRitualBadTime", lAiRitualBadTime}, {"aiItemValue", lAiItemValue}, {"aiItemUseRating", lAiItemUseRating}, {"aiRandomEnemy", lAiRandomEnemy}, {"terrainMatch", lTerrainMatch},
+    {"scrapRitualPlan", lScrapRitualPlan}, {"planRitual", lPlanRitual}, {"aiRitualBad", lAiRitualBad}, {"aiRitualShouldWait", lAiRitualBadTime}, {"aiItemValue", lAiItemValue}, {"aiItemUseRating", lAiItemUseRating}, {"aiRandomEnemy", lAiRandomEnemy}, {"terrainMatch", lTerrainMatch},
     {"releaseFollower", lReleaseFollower}, {"transferFollower", lTransferFollower},
     {"shopOffers", lShopOffers}, {"classRecruits", lClassRecruits}, {"recruitSquares", lRecruitSquares},
     {"builtinOffers", lBuiltinOffers}, {"builtinOfferChance", lBuiltinOfferChance}, {"replaceBuiltinOffer", lReplaceBuiltinOffer},
@@ -76,10 +77,10 @@ static const luaL_Reg LUA_COE5[] = {
     {"setPlaneTint", lSetPlaneTint}, {"clearPlaneTint", lClearPlaneTint}, {"setTerrainLooks", lSetTerrainLooks}, {"setSpritePack", lSetSpritePack}, {"setTerrainScatter", lSetTerrainScatter}, {"setTerrainForest", lSetTerrainForest},
     {"setRandomEventsOff", lSetRandomEventsOff}, {"randomEventsOff", lRandomEventsOff}, {"gameEvents", lGameEvents}, {"queueGameEvent", lQueueGameEvent},
     {"addBattleMap", lAddBattleMap}, {"setBattleScatter", lSetBattleScatter}, {"addTransport", lAddTransport},
-    {"bolsterBlessing", lBolsterBlessing}, {"giveAffliction", lGiveAffliction}, {"cureAffliction", lCureAffliction}, {"hasAffliction", lHasAffliction},
+    {"giveRandomBlessing", lBolsterBlessing}, {"giveAffliction", lGiveAffliction}, {"cureAffliction", lCureAffliction}, {"hasAffliction", lHasAffliction},
     {"unitAfflictions", lUnitAfflictions}, {"afflictedUnits", lAfflictedUnits}, {"afflictionTurn", lAfflictionTurn},
     {"afflictionValue", lAfflictionValue}, {"setAfflictionTurn", lSetAfflictionTurn}, {"setAfflictionValue", lSetAfflictionValue},
-    {"removeAffliction", lRemoveAffliction}, {"afflictionEffect", lAfflictionEffect}, {"afflictionCardLine", lAfflictionCardLine},
+    {"afflictionEffect", lAfflictionEffect}, {"afflictionCardLine", lAfflictionCardLine},
     {"addModCommand", lAddModCommand}, {"alterCommand", lAlterCommand}, {"alterEventTrigger", lAlterEventTrigger}, {"alterEventAction", lAlterEventAction}, {"alterCommandAfter", lAlterCommandAfter}, {"chooseLocation", lChooseLocation}, {"battleBanishUnit", lBattleBanishUnit}, {"battleSummon", lBattleSummon}, {"netRole", lNetRole}, {"localPlayer", lLocalPlayer}, LUA_GAME_CALLS(GAME_CALL_REG) COE5SE_EXTRA_LUA_FUNCTIONS {NULL, NULL},
 };
 
@@ -98,6 +99,29 @@ static const struct { const char *name, *now; } LUA_CALL_FIRST_NAMES[] = {
     {"soleHumanSlot", "soleHumanPlayer"},
     {"factionSlot", "factionPlayer"},
     {"countSlotsWithController", "countPlayersWithController"},
+    {"changeLoyalty", "unitsTurnToHades"},
+    {"useSpecialSite", "useSpecialLocation"},
+    {"battleKillerMove", "battleFindStepToEnemy"},
+    {"aiRitualBadTime", "aiRitualShouldWait"},
+    {"priestFreespawn", "voiceOfElFreeUnits"},
+    {"unitAddXp", "addUnitXp"},
+    {"unitRemoveTempAbility", "removeUnitTempAbility"},
+    {"armyBurnValue", "armyBurnForest"},
+    {"memorizedSlot", "findMemorizedSpell"},
+    {"bolsterBlessing", "giveRandomBlessing"},
+    {"unitMagicResistance", "unitMr"},
+    {"wetNeighbours", "wetNeighbors"},
+    {"groundFromNeighbours", "groundFromNeighbors"},
+    {"testFieldLoadoutState", "testFieldLoadout"},
+    {"setTestFieldConfiguration", "setTestFieldLoadout"},
+    {"testFieldActorState", "testFieldUnitCondition"},
+    {"setTestFieldActorState", "setTestFieldUnitCondition"},
+    {"addAffliction", "giveAffliction"},
+    {"removeAffliction", "cureAffliction"},
+    {"gen.refuseSmallPlane", "gen.planeIsBigEnough"},
+    {"gen.findSpotByNeighbours", "gen.findSpotByNeighbors"},
+    {"ui.screenWidth", "ui.setScreenWidth"},
+    {"ui.setupScreenWidth", "ui.mapSettingsScreenWidth"},
 };
 
 static const struct { const char *name, *now; } LUA_VALUE_FIRST_NAMES[] = {
@@ -112,6 +136,14 @@ static const struct { const char *name, *now; } LUA_VALUE_FIRST_NAMES[] = {
     {"slotLockController", "playerFixedController"}, {"slotLockAi", "playerFixedAi"}, {"slotLockTeam", "playerFixedTeam"},
     {"slotMostCitadels", "playerAiMostCitadels"}, {"slotBlessingId", "playerBlessingListId"},
     {"slotBlessingValue", "playerBlessingListValue"}, {"commanderCostAvailable", "commanderCostOnHand"},
+    {"unitFlags", "unitTraitFlags"}, {"monsterFlags", "monsterTraitFlags"}, {"mapDepth", "mainMapWidth"}, {"worldW", "elysiumWidth"},
+    {"worldH", "elysiumHeight"}, {"mapW", "mapWidth"}, {"mapH", "mapHeight"}, {"cliMapW", "launchMapWidth"},
+    {"cliMapH", "launchMapHeight"}, {"cliSociety", "launchSociety"}, {"subSociety", "launchAllowSubSociety"}, {"aiAttackDivOther", "aiAttackOddsIndependent"},
+    {"aiAttackDivAi", "aiAttackOddsAi"}, {"aiAttackDivHuman", "aiAttackOddsHuman"}, {"routeBoundOther", "routeMaxEnemyBattleStrengthIndependent"}, {"routeBoundAi", "routeMaxEnemyBattleStrengthAi"},
+    {"routeBoundHuman", "routeMaxEnemyBattleStrengthHuman"}, {"rulershipSlot", "rulershipPlayer"}, {"battleNotASiege", "battleSkipSiege"}, {"spawnCarry", "nextSpawnBonus"},
+    {"loneHuman", "startingSoleHumanPlayer"}, {"infernoCentreX", "infernoCenterX"}, {"infernoCentreY", "infernoCenterY"}, {"autoNameLast", "autoNameLastIndex"},
+    {"recruitLocationLast", "recruitLocationLastIndex"}, {"pathLength", "routeLength"}, {"pathX", "routeX"}, {"pathY", "routeY"},
+    {"pathNoSea", "routeNoSea"}, {"pathNoSky", "routeNoSky"},
 };
 
 static void useValueNameNow(lua_State *L) {
@@ -129,9 +161,9 @@ static const luaL_Reg LUA_UI[] = {
     {"screenBegin", lScreenBegin}, {"sectionBegin", lSectionBegin}, {"sectionEnd", lSectionEnd}, {"text", lText},
     {"checkbox", lCheckbox}, {"choice", lChoice}, {"tooltip", lTooltip}, {"buttonRow", lButtonRow},
     {"listBegin", lListBegin}, {"listRow", lListRow}, {"listEnd", lListEnd}, {"bindEscape", lBindEscape},
-    {"bindKey", lBindKey}, {"wait", lWait}, {"sectionHeader", lSectionHeader}, {"screenWidth", lScreenWidth},
+    {"bindKey", lBindKey}, {"wait", lWait}, {"sectionHeader", lSectionHeader}, {"setScreenWidth", lScreenWidth},
     {"setTextFocus", lSetUiTextFocus}, {"takeTextEvents", lTakeUiTextEvents},
-    {"setupScreenWidth", lSetupScreenWidth}, {"screenMusic", lScreenMusic}, {"columnX", lColumnX},
+    {"mapSettingsScreenWidth", lSetupScreenWidth}, {"screenMusic", lScreenMusic}, {"columnX", lColumnX},
 #ifndef __APPLE__
     {"textWidth", lTextWidth},
 #endif
@@ -162,7 +194,7 @@ static const struct { const char *table, *name; int value; } GAME_NUMBERS[] = {
     {"key", "right", KEY_RIGHT}, {"key", "ctrl", KEY_CTRL}, {"key", "alt", KEY_ALT}, {"key", "ctrlShift", KEY_CTRL_SHIFT},
     {"message", "everyHuman", MESSAGE_EVERY_HUMAN}, {"message", "notAdded", MESSAGE_NOT_ADDED},
     {"net", "single", NET_ROLE_SINGLE}, {"net", "host", NET_ROLE_HOST}, {"net", "client", NET_ROLE_CLIENT},
-    {"controller", "removed", CONTROLLER_REMOVED}, {"controller", "human", CONTROLLER_HUMAN},
+    {"controller", "open", CONTROLLER_OPEN}, {"controller", "removed", CONTROLLER_REMOVED}, {"controller", "human", CONTROLLER_HUMAN},
     {"controller", "ai", CONTROLLER_AI}, {"controller", "independent", CONTROLLER_INDEPENDENT},
     {"classAbility", "aiClass", CLASS_ABILITY_ID_AI_CLASS}, {"classAbility", "randomSkip", CLASS_ABILITY_ID_RANDOM_SKIP},
     {"classAbility", "aiLevelMin", CLASS_ABILITY_ID_AI_LEVEL_MIN}, {"classAbility", "aiLevelMax", CLASS_ABILITY_ID_AI_LEVEL_MAX},
@@ -275,17 +307,17 @@ static int luaCommandsFileCall(const luaL_Reg *fn) {
 
 static const char *const PREVIEW_WORLD_CALLS[] = {
     "spawnUnit", "spawnCommander", "newUnits", "teleportUnit", "teleportCommander", "killUnit", "killSquare", "subtractUnitHp", "giveItem", "takeItem", "giveRandomItem", "takeItemNumber",
-    "unitAddXp", "addAffliction", "unitRandomAffliction", "planeShiftUnit", "randomTeleport", "popHorrors", "releaseFollower", "transferFollower", "removeBadFollowers", "heroArrival",
-    "aiMakeGuardsAt", "aiMakeDefenders", "conscription", "priestFreespawn", "inquisitionSpawn", "trollForestSpawn", "stormSpawn", "wildSpawn", "revelsSpawn", "forestShepherdSpawn",
+    "addUnitXp", "unitRandomAffliction", "planeShiftUnit", "randomTeleport", "popHorrors", "releaseFollower", "transferFollower", "removeBadFollowers", "heroArrival",
+    "aiMakeGuardsAt", "aiMakeDefenders", "conscription", "voiceOfElFreeUnits", "inquisitionSpawn", "trollForestSpawn", "stormSpawn", "wildSpawn", "revelsSpawn", "forestShepherdSpawn",
     "alterTerrain", "ruinSquare", "digTunnelSquare", "illusionTerrain", "destroyGateway", "putRareSquare", "groveReversion", "swapSquares", "teleportSquare", "swapLocations", "moveEnchants",
-    "moveGems", "removeEnchant", "destroyEnchantsAt", "setSquareOwner", "cleanSquare", "initSquareGems", "initSquareCorpses", "runHatreds", "sandstormCloudUpdate", "useSpecialSite",
+    "moveGems", "removeEnchant", "destroyEnchantsAt", "setSquareOwner", "cleanSquare", "initSquareGems", "initSquareCorpses", "runHatreds", "sandstormCloudUpdate", "useSpecialLocation",
     "orderBurnForest", "orderChopForest", "orderSlaveHunt", "orderEatVillage", "newPortalPair", "fixPortals", "planeRiseToElysium", "runModEvent", "queueGameEvent",
     "gen.setTerrain", "gen.setGround", "gen.marksToTerrain", "gen.marksToTerrainChance", "gen.spreadTerrain", "gen.specBlob", "gen.terrainBlob", "gen.drawRiver", "gen.decorateSquare",
     "gen.addGroundItems", "gen.setPortalPair", "gen.linkNewPortal", "gen.stampPiece", "gen.setFixedTemperature", "gen.setTemperatures", "gen.heatBlob", "gen.floodPlane", "gen.updateMoistWalls", "gen.fixDiagonals",
 };
 static const char *const PREVIEW_WORLD_VALUES[] = {
     "squareTerrain", "squarePortal", "squareGround", "squareTemperature", "squareName", "squareCorpses", "playerResource", "playerClass", "playerController", "playerTeam", "eventVar", "unitApUsed",
-    "society", "wilder", "mapW", "mapH", "startFlags", "northPart", "southPart",
+    "society", "wilder", "mapWidth", "mapHeight", "startFlags", "northPart", "southPart",
 };
 
 static void previewGateCallLabel(lua_State *L, const luaL_Reg *fn, const char *name, char label[64]) {
@@ -298,6 +330,7 @@ static void previewGateCallLabel(lua_State *L, const luaL_Reg *fn, const char *n
     } else {
         for (size_t i = 0; i < sizeof PREVIEW_WORLD_CALLS / sizeof PREVIEW_WORLD_CALLS[0]; i++)
             if (!strcmp(name + 5, PREVIEW_WORLD_CALLS[i])) snprintf(label, 64, "%.60s", name);
+        if (!strcmp(name, "coe5.giveAffliction") && afflictionArgIsGame(L)) snprintf(label, 64, "%.60s", name);
     }
 }
 
@@ -334,7 +367,9 @@ static const char *clientWriteRefusalNow(lua_State *L, const char *name, int inT
         if (v->type == T_RECORD_WORD || contentValueRow(v) >= 0) return clientContentWriteRefusalFor(contentModsReading());
     }
     ClientWrite w = clientWriteOf(name, value);
-    if (netReplayRunning() && writeUndoneInReplay(name)) w.kind = CLIENT_WRITE_STAYS;
+    int gameAffliction = (!strcmp(name, "coe5.giveAffliction") || !strcmp(name, "coe5.cureAffliction")) && afflictionArgIsGame(L);
+    if (gameAffliction) w = (ClientWrite){name, CLIENT_WRITE_TRAVELS, WRITE_OWNER_UNIT, 1};
+    else if (netReplayRunning() && writeUndoneInReplay(name)) w.kind = CLIENT_WRITE_STAYS;
     int own = -1;
     if (w.kind == CLIENT_WRITE_TRAVELS && w.owner != WRITE_OWNER_NONE) own = clientWriteOwnerNow(L, &w) == G32(RVA_ACTIVE_PLAYER);
     if (w.kind == CLIENT_WRITE_TRAVELS && !strcmp(name, "coe5.subtractUnitHp") && lua_isinteger(L, 1) && lua_isinteger(L, 2) &&
@@ -414,8 +449,17 @@ static void addGatedFunctions(lua_State *L, const luaL_Reg *fns, const char *pre
 
 static void addCallFirstNames(lua_State *L) {
     for (size_t i = 0; i < sizeof LUA_CALL_FIRST_NAMES / sizeof LUA_CALL_FIRST_NAMES[0]; i++) {
-        lua_getfield(L, -1, LUA_CALL_FIRST_NAMES[i].now);
-        lua_setfield(L, -2, LUA_CALL_FIRST_NAMES[i].name);
+        const char *name = LUA_CALL_FIRST_NAMES[i].name, *now = LUA_CALL_FIRST_NAMES[i].now, *dot = strchr(name, '.');
+        if (!dot) {
+            lua_getfield(L, -1, now);
+            lua_setfield(L, -2, name);
+            continue;
+        }
+        lua_pushlstring(L, name, (size_t)(dot - name));
+        lua_rawget(L, -2);
+        lua_getfield(L, -1, strchr(now, '.') + 1);
+        lua_setfield(L, -2, dot + 1);
+        lua_pop(L, 1);
     }
 }
 
@@ -493,13 +537,13 @@ static int openLuaSandbox(lua_State *L) {
     }
     lua_newtable(L);
     addGatedFunctions(L, LUA_COE5, "coe5.");
-    addCallFirstNames(L);
     lua_newtable(L);
     addGatedFunctions(L, LUA_UI, "coe5.ui.");
     lua_setfield(L, -2, "ui");
     lua_newtable(L);
     addGatedFunctions(L, LUA_GEN, "coe5.gen.");
     lua_setfield(L, -2, "gen");
+    addCallFirstNames(L);
     addGameNumbers(L);
     lua_newtable(L);
     lua_setfield(L, -2, "gameData");

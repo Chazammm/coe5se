@@ -799,6 +799,8 @@ static void modsRunHook(int level) {
     battleTokenSizesBeforePass(level);
     noExplodeBeforePass(level);
     beamWidthBeforePass(level);
+    minRangeBeforePass(level);
+    chainBeforePass(level);
     lookColorBeforePass(level);
     recBonusBeforePass(level);
     terrainRecruitsBeforePass(level);
@@ -811,6 +813,7 @@ static void modsRunHook(int level) {
     blessPoolsBeforePass(level);
     keepWeaponsBeforePass(level);
     carryWordsBeforePass(level);
+    moveWordsBeforePass(level);
     transportWordsBeforePass(level);
     killWordsBeforePass(level);
     growthWordsBeforePass(level);

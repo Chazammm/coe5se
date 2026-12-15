@@ -135,7 +135,7 @@ static int luaLayoutFloat(lua_State *L, const char *call, const char *field, int
 }
 static int lScreenWidth(lua_State *L) {
     float width;
-    if (luaLayoutFloat(L, "coe5.ui.screenWidth", "width", 0, &width)) screenWidth(width);
+    if (luaLayoutFloat(L, "coe5.ui.setScreenWidth", "width", 0, &width)) screenWidth(width);
     return 0;
 }
 static int lSetupScreenWidth(lua_State *L) { lua_pushnumber(L, setupScreenWidth()); return 1; }

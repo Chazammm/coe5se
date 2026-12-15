@@ -460,7 +460,7 @@ static void carriersOnTransportAdded(void) {
     int crash = pointCarrierCrashCalls();
     int fly = army && own && charge && crash == CARRIER_CRASH_CALLS ? pointCarrierFlyCalls() : 0;
     int flags = army && own && charge && crash == CARRIER_CRASH_CALLS &&
-                insertWrap(SITE_ARMY_MOVE_FLAGS, (void *)carrierMoveFlags, (void **)&nextCarrierMoveFlags, (WrapPlace){.priority = INT_MIN}, "coe5se", NULL);
+                insertWrap(SITE_COMMANDER_MOVE_FLAGS, (void *)carrierMoveFlags, (void **)&nextCarrierMoveFlags, (WrapPlace){.priority = INT_MIN}, "coe5se", NULL);
     int ok = flags && fly == CARRIER_FLY_CALLS;
     carriersInstalled = ok ? 1 : -1;
     writeResultLog(ok, "carriers_installed", "flags=%d army_ap=%d commander_ap=%d charge=%d crash=%d of %d fly=%d of %d", flags, army, own, charge,

@@ -1413,6 +1413,13 @@
 #define RVA_BATTLE_WEAPON_IGNORES              ADDR(        0x0df6d0,          MAC_NOT_LOOKED_UP)
 #define RVA_BATTLE_TARGET_USEFUL               ADDR(        0x0b88c0,          0x1003cc410)
 #define BATTLE_TARGET_NOT_AFFECTED             -3
+#define RVA_RANDOM_TARGET_DISTANCE_CALL        ADDR(        0x0b9cd4,          0x1003cbfe0)
+#define RVA_TARGET_SQUARE_PICK_CALL            ADDR(        0x0d632d,          0x1003bff18)
+#define RVA_TARGET_SQUARE_REAR_PICK_CALL       ADDR(        0x0d6207,          0x1003bfde4)
+#define RVA_TARGET_SQUARE_WIDE_PICK_CALL       ADDR(        0x0d65ac,          0x1003c00d8)
+#define RVA_TARGET_USEFUL_PICK_CALL            ADDR(        0x0b8982,          0x1003cc4b4)
+#define RVA_TARGET_SQUARE_RANGE_CALL           ADDR(        0x0d5e10,          0x1003bf304)
+#define RVA_TARGET_USEFUL_RANGE_CALL           ADDR_DIFFERS(0x0b895d,          0x1003cc480)
 #define RVA_WEAPON_RANGE_FOR                   ADDR(        0x31eae0,          0x10056c120)
 #define RVA_UNIT_ATTACK_ROW                    ADDR_DIFFERS(0x0d7570,          0x1003f184c)
 #define RVA_UNIT_BATTLE_RANK                   ADDR(        0x323600,          0x10056a49c)
@@ -1890,9 +1897,9 @@
 #define RVA_AREA_ADD                           ADDR(        0x0dadd0,          MAC_INLINED)
 #define RVA_AREA_LISTED                        ADDR(        0x0dad40,          MAC_INLINED)
 #define RVA_AREA_BEAM_DIRECTION                ADDR(        0x0da870,          0x1003c8944)
-#define RVA_AREA_UNIT_NEAR                     ADDR(        0x0db230,          0x1003c98fc)
+#define RVA_AREA_UNIT_NEAR                     ADDR(        0x0db230,          MAC_INLINED)
 #define RVA_BATTLE_IN_RANGE                    ADDR(        0x0db400,          MAC_INLINED)
-#define RVA_BATTLE_UNIT_CELL_DISTANCE          ADDR(        0x0db9f0,          MAC_NOT_FOUND)
+#define RVA_BATTLE_UNIT_CELL_DISTANCE          ADDR(        0x0db9f0,          0x1003c98fc)
 #define RVA_BATTLE_TOKEN_SAFE                  ADDR(        0x0eb7a0,          0x1003d53e4)
 #define RVA_BATTLE_SUMMON_WEAPON               ADDR(        0x0dbee0,          MAC_INLINED)
 #define RVA_BATTLE_WALL_COVER                  ADDR(        0x0e02f0,          0x1003c9d8c)
@@ -1944,7 +1951,7 @@
 #define RVA_UNIT_IS_IMMOBILE                   ADDR(        0x1d8790,          MAC_NOT_LOOKED_UP)
 #define RVA_UNIT_FLOATS                        ADDR(        0x320af0,          MAC_NOT_LOOKED_UP)
 #define RVA_UNIT_SHOWN_MAX_HP                  ADDR(        0x3203d0,          MAC_NOT_LOOKED_UP)
-#define RVA_UNIT_WEAPON_RANGE_TOTAL            ADDR(        0x3244b0,          MAC_NOT_LOOKED_UP)
+#define RVA_UNIT_WEAPON_RANGE_TOTAL            ADDR(        0x3244b0,          MAC_INLINED)
 #define RVA_UNIT_LIFELESS                      ADDR(        0x322b80,          MAC_INLINED)
 #define RVA_UNIT_PRIMABLE                      ADDR(        0x324170,          0x10056ccf8)
 #define RVA_MR_PRIMABLE_COPY                   ADDR_DIFFERS(0x324470,          0x10056cdbc)
@@ -3260,6 +3267,19 @@
 #define RVA_DO_WEAPON_ATTACK_HIT_CALL          ADDR(        0x0d939b,          0x1003bda40)
 #define RVA_DO_WEAPON_ATTACK_NEXT_CALL         ADDR(        0x0d9451,          0x1003bdd7c)
 #define RVA_DO_WEAPON_ATTACK_NEXT_EMPTY_CALL   ADDR(        0x0d956b,          0x1003be090)
+#define RVA_WEAPON_ATTACK_SWEEP_PICK_CALL      ADDR(        0x0d95bf,          0x1003be100)
+#define RVA_DEATH_STRIKE_CALL_A                ADDR(        0x0bf1fa,          0x1003bab64)
+#define RVA_DEATH_STRIKE_CALL_B                ADDR(        0x0bf268,          0x1003babd4)
+#define RVA_DEATH_STRIKE_CALL_C                ADDR(        0x0bf2cf,          0x1003bac44)
+#define RVA_DEATH_STRIKE_CALL_D                ADDR(        0x0bf33d,          0x1003bacb4)
+#define RVA_DEATH_STRIKE_CALL_E                ADDR(        0x0bf3a8,          0x1003bad1c)
+#define RVA_TRAP_STRIKE_CALL_A                 ADDR(        0x0c34bd,          0x1003e2d0c)
+#define RVA_TRAP_STRIKE_CALL_B                 ADDR(        0x0c3666,          0x1003e2f0c)
+#define RVA_TRAP_STRIKE_CALL_C                 ADDR(        0x0c3815,          0x1003e3110)
+#define RVA_FLY_STRIKE_CALL                    ADDR(        0x101b52,          0x10058569c)
+#define RVA_FLY_STRIKE_EMPTY_CALL              ADDR(WIN_NO_EQUIVALENT,          0x1005856d4)
+#define RVA_FLY_STEP_SCREEN_CALL               ADDR(        0x101c22,          0x100585860)
+#define RVA_FLY_ARRIVE_STRIKE_CALL             ADDR(        0x10154d,          MAC_INLINED)
 #define RVA_PLACE_WEAPON_LOOK                  ADDR(        0x0d99e0,          MAC_INLINED)
 #define RVA_PLACE_WEAPON_LOOK_CALL             ADDR_DIFFERS(0x0d91a9,          0x1003bd70c)
 #define RVA_DRAW_VISUAL_FX                     ADDR(        0x1029e0,          0x1004bfeb0)
@@ -3332,7 +3352,9 @@
 #define FLY_WEAPON_TO_X                        0x1c
 #define FLY_WEAPON_TO_Y                        0x20
 #define FLY_WEAPON_MODE                        0x24
+#define FLY_WEAPON_LOOK                        0x28
 #define FLY_WEAPON_PROGRESS                    0x2c
+#define FLY_WEAPON_SPEED                       0x30
 #define RVA_FLY_WEAPONS_STEP                   ADDR(        0x101960,          0x100585538)
 #define RVA_FLY_WEAPON_DRAW_FX                 ADDR(        0x101250,          0x100585898)
 #define RVA_FLY_WEAPON_DRAW_SPRITES            ADDR(        0x100ca0,          MAC_INLINED)
@@ -3488,6 +3510,7 @@
 #define TERRAIN_FORT_PARTS                     0x48
 #define TERRAIN_FLAGS                          0x50
 #define TERRAIN_FLAG_FOREST                    0x2000
+#define TERRAIN_FLAG_JUNGLE                    0x800000000000
 #define TERRAIN_ABILITY_DESTROYTO              5
 #define TERRAIN_FLAG_PORT                      0x400000000000000
 #define TERRAIN_FLAG_SIGHT_SQUARE_ONLY         0x2000000
@@ -4091,6 +4114,8 @@
 #define RVA_MESSAGE_SCREEN                     ADDR(        0x1e1ba0,          0x1004c2498)
 #define RVA_MESSAGE_WINDOW                     ADDR(        0x1e0dc0,          MAC_INLINED)
 #define RVA_BATTLE_STATS_SCREEN                ADDR(        0x1dfcb0,          MAC_INLINED)
+#define RVA_BATTLE_STATS_LAYOUT_CALL           ADDR(        0x1e0ab9,          MAC_INLINED)
+#define RVA_BATTLE_STATS_WAIT_CALL             ADDR(        0x1e0ac3,          MAC_INLINED)
 #define RVA_TURN_MESSAGES_CALL                 ADDR(        0x0947c7,          0x10037b650)
 #define RVA_VIEW_MESSAGES_CALL                 ADDR(        0x0975c8,          0x100380c30)
 #define RVA_MESSAGES_WAIT_CALL                 ADDR(        0x1e2379,          0x1004c2cf0)
@@ -6166,7 +6191,7 @@ static const SiteInfo SITES[SITE_COUNT] = {
     [SITE_AI_SPLIT_ARMY] = SITE("ai_split_army", 0,
  (0x07b3fc), 0x07b5a0,
  (0),        MAC_COPIES),
-    [SITE_AI_MOVE_COMSTR] = SITE("ai_move_comstr", 0,
+    [SITE_AI_MOVE_BATTLE_STRENGTH] = SITE("ai_move_battle_strength", 0,
  (0x070df9),       0x128c50,
  (M(0x1004db17c)), M(0x10047f82c)),
     [SITE_CEREMONY_PERFORM] = SITE("ceremony_perform", 0,
@@ -6231,6 +6256,9 @@ static const SiteInfo SITES[SITE_COUNT] = {
     [SITE_TURN_RULE_PLAYER_NUMBER] = SITE("turn_rule_player_number", 0,
  (0x1c586a),       0x1b6c30,
  (M(0x10052cb9c)), M(0x100512a0c)),
+    [SITE_SQUARE_MOVE_COST] = SITE("square_move_cost", 0,
+ (0x1dbaed, 0x1df97b),           0x1dc0c0,
+ (M(0x10059a7d4), M(0x10059c9f8)), M(0x10059ac88)),
     [SITE_RITUAL_COST_PERCENT] = SITE("ritual_cost_percent", 0,
  (0x2af03b, 0x2c289e, 0x2c3603), 0x2b5ea0,
  (M(0x10035fd18), M(0x100558a68), M(0x10055860c)), M(0x1005574e4)),
@@ -6281,7 +6309,7 @@ static const SiteInfo SITES[SITE_COUNT] = {
                        M(0x1003ee824), M(0x1003eed84), M(0x1003ef420), M(0x1003ef588), M(0x1003ef5c8), M(0x1003ef6e8),
                        M(0x1003efc00), M(0x1003f22fc), M(0x1003f304c), M(0x100473150), M(0x100473190), M(0x10052e334),
                        M(0x1005623d8), M(0x100599684), M(0x1005996c0), M(0x10059b4ec), M(0x10059b524)), M(0x1003b8dac)),
-    [SITE_DOATTACK] = SITE("doattack", 0,
+    [SITE_BATTLE_ATTACK] = SITE("battle_attack", 0,
  (0x0f32c7, 0x0f3022, 0x0d6bf6),                   0x0d40b0,
  (M(0x1003e39e4), M(0x1003e3c10), M(0x1003e41e8)), M(0x1003eb41c)),
     [SITE_BATTLE_SPELL_PICK] = SITE("battle_spell_pick", 0,
@@ -6440,7 +6468,7 @@ static const SiteInfo SITES[SITE_COUNT] = {
     [SITE_GEN_FLOOD_PLANE] = SITE("gen_flood_plane", 0,
  (0x1b0517, 0x24da65), 0x199240,
  (M(0x10036f6e8), M(0x1004aa0fc), M(0x10057319c)), M(0x1004aa164)),
-    [SITE_ADDPLANE] = SITE("addplane", 0,
+    [SITE_PLACE_PLANE] = SITE("place_plane", 0,
  (0x1b5c30, 0x1b5cec, 0x1b89fc, 0x1b8a6d, 0x2434a1, 0x244795, 0x24866c, 0x24adf9, 0x24cca6,
                        0x24eef5, 0x24f9cd, 0x2a36b0, 0x2a37d5), 0x2505b0,
  (M(0x1004b4928), M(0x1004b4c6c), M(0x1004b4d04), M(0x1004b4dec), M(0x100513300), M(0x100513364),
@@ -6454,13 +6482,13 @@ static const SiteInfo SITES[SITE_COUNT] = {
     [SITE_UNIT_ADD_XP] = SITE("unit_add_xp", 0,
  (0x0cf1ec, 0x143c9e, 0x14485a), 0x0f1bf0,
  (0),                            0),
-    [SITE_USE_SPECIAL_SITE] = SITE("use_special_site", 0,
+    [SITE_USE_SPECIAL_LOCATION] = SITE("use_special_location", 0,
  (0x07abb2, 0x097683), 0x0b1600,
  (M(0x100380c90), M(0x1004d1e04)), M(0x100388804)),
     [SITE_LONER_STEP] = SITE("loner_step", 0,
  (0x0920dd, 0x0920e4, 0x0920eb, 0x1671e3, 0x1671ea, 0x1671f1), 0x172f80,
  (M(0x10038eb1c), M(0x10038eb24), M(0x10038eb2c)), M(0x100545954)),
-    [SITE_REMOVE_TEMP_MEN] = SITE("remove_temp_men", 0,
+    [SITE_BATTLE_REMOVE_TEMP_UNITS] = SITE("battle_remove_temp_units", 0,
  (0x0f3925, 0x0f6bc6, 0x111e16, 0x111eb5, 0x121de0, 0x122512, 0x167017, 0x2b2aa1, 0x2d6600,
                        0x2d7e07), 0x1177b0,
  (M(0x100357b08), M(0x10035890c), M(0x10038f624), M(0x1003cf484), M(0x1003e6cc0), M(0x100563888)),
@@ -6525,7 +6553,7 @@ static const SiteInfo SITES[SITE_COUNT] = {
     [SITE_RITUAL_FAR_SUMMON_UNITS] = SITE("ritual_far_summon_units", 0,
  (0x2b3bb4, 0x2b3c01), 0x2d7210,
  (M(0x10055cd78), M(0x10055d164)), M(0x100356dd0)),
-    [SITE_PRIEST_FREESPAWN] = SITE("priest_freespawn", 0,
+    [SITE_VOICE_OF_EL_FREE_UNITS] = SITE("voice_of_el_free_units", 0,
  (0x167ac9), 0x2db5f0,
  (0),        MAC_COPIES),
     [SITE_EVENT_KILL_SQUARE] = SITE("event_kill_square", 0,
@@ -6653,7 +6681,7 @@ static const SiteInfo SITES[SITE_COUNT] = {
     [SITE_OVERPOP_CULL] = SITE("overpop_cull", 0,
  (0x166650), 0x12e4c0,
  (0),        MAC_COPIES),
-    [SITE_MONKEY_CLOAK] = SITE("monkey_cloak", 0,
+    [SITE_MIRROR_CLOAKING] = SITE("mirror_cloaking", 0,
  (0x167012), 0x12caf0,
  (0),        0),
     [SITE_RECYCLE_UNITS] = SITE("recycle_units", 0,
@@ -6706,7 +6734,7 @@ static const SiteInfo SITES[SITE_COUNT] = {
     [SITE_UNITS_TURN_TO_HADES] = SITE("units_turn_to_hades", 0,
  (0x162f39, 0x17242f, 0x17855a), 0x1734b0,
  (M(0x10038ac30), M(0x1003a439c)), M(0x10053e3c0)),
-    [SITE_ALTER_TERRAIN_RECT] = SITE("alter_terrain_rect", 0,
+    [SITE_VOID_SPREAD] = SITE("void_spread", 0,
  (0x163162, 0x16331a), 0x32d7a0,
  (M(0x1003a49b0), M(0x1003a648c)), M(0x1004c6fe4)),
     [SITE_RESPAWN_VOID] = SITE("respawn_void", 0,
@@ -6733,10 +6761,10 @@ static const SiteInfo SITES[SITE_COUNT] = {
     [SITE_LOCATION_SWAP] = SITE("location_swap", 0,
  (0x1f6700, 0x2c8800), 0x2d8cc0,
  (M(0x1004fead8), M(0x1005627cc)), M(0x100358f3c)),
-    [SITE_APE_POSSESSION] = SITE("ape_possession", 0,
+    [SITE_BHUTA_POSSESSION] = SITE("bhuta_possession", 0,
  (0x2c84a4), 0x2b0ad0,
  (M(0x100561fc8)), M(0x10056462c)),
-    [SITE_RITUAL_ASK_HEMISPHERE] = SITE("ritual_ask_hemisphere", 0,
+    [SITE_RITUAL_ASK_DIRECTION] = SITE("ritual_ask_direction", 0,
  (0x2c727b), 0x19a1b0,
  (M(0x10055f2f8)), M(0x1004a65a0)),
     [SITE_GET_TITHES] = SITE("get_tithes", 0,
@@ -6925,19 +6953,19 @@ static const SiteInfo SITES[SITE_COUNT] = {
     [SITE_WORLD_PART_TERRAIN] = SITE("world_part_terrain", 0,
  (0x2a2c91), 0x2a6330,
  (0),        0),
-    [SITE_MAPGEN_REMOVE_SMALL_ISLANDS] = SITE("mapgen_remove_small_islands", 0,
+    [SITE_GEN_REMOVE_SMALL_ISLANDS] = SITE("gen_remove_small_islands", 0,
  (0x2a2658), 0x2a55c0,
  (0),        MAC_COPIES),
-    [SITE_MAPGEN_RIVER_CROSSINGS] = SITE("mapgen_river_crossings", 0,
+    [SITE_GEN_RIVER_CROSSINGS] = SITE("gen_river_crossings", 0,
  (0x30512e), 0x2a4b90,
  (0),        MAC_COPIES),
-    [SITE_MAPGEN_ANCIENT_FOREST] = SITE("mapgen_ancient_forest", 0,
+    [SITE_GEN_ANCIENT_FOREST] = SITE("gen_ancient_forest", 0,
  (0x31b2ff), 0x2e98f0,
  (0),        MAC_COPIES),
-    [SITE_MAPGEN_CLEAR_AREA] = SITE("mapgen_clear_area", 0,
+    [SITE_GEN_CLEAR_AREA] = SITE("gen_clear_area", 0,
  (0x31b76a), 0x2a57c0,
  (0),        MAC_COPIES),
-    [SITE_MAPGEN_ADJUST_TEMPERATURE] = SITE("mapgen_adjust_temperature", 0,
+    [SITE_GEN_ADJUST_TEMPERATURE] = SITE("gen_adjust_temperature", 0,
  (0x2a2c8c), 0x2a64c0,
  (0),        MAC_COPIES),
     [SITE_MARK_RIVER] = SITE("mark_river", 0,
@@ -7021,7 +7049,7 @@ static const SiteInfo SITES[SITE_COUNT] = {
     [SITE_ITEM_INFO_SCREEN] = SITE("item_info_screen", 0,
  (0x1d817c), 0x17e850,
  (0),        0),
-    [SITE_WEAPON_INFO_WINDOW] = SITE("weapon_info_window", 0,
+    [SITE_WEAPON_INFO_SCREEN] = SITE("weapon_info_screen", 0,
  (0x1d8149), 0x1cc5f0,
  (0),        0),
     [SITE_PLANE_INFO_SCREEN] = SITE("plane_info_screen", 0,
@@ -7111,7 +7139,7 @@ static const SiteInfo SITES[SITE_COUNT] = {
     [SITE_SQUARE_PANEL_LAYOUT] = SITE("square_panel_layout", 0,
  (0x0a0580),       0x0304e0,
  (M(0x100376900)), M(0x10034198c)),
-    [SITE_SQUARE_PANEL_WRAP] = SITE("square_panel_wrap", 0,
+    [SITE_SQUARE_PANEL_LINE_BREAK] = SITE("square_panel_line_break", 0,
  (0), 0,
  (0), 0),
     [SITE_UNIT_ARMOR] = SITE("unit_armor", 0,
@@ -7179,7 +7207,7 @@ static const SiteInfo SITES[SITE_COUNT] = {
                        M(0x10056a41c), M(0x10056a4d8), M(0x10056a920), M(0x10056aaa4), M(0x10056abf8), M(0x10056b180),
                        M(0x10056cb2c), M(0x10056cd94), M(0x10057d764), M(0x10057fb9c), M(0x100580464), M(0x10059947c),
                        M(0x100599b44), M(0x100599cbc), M(0x10059a3e0)),   M(0x10056725c)),
-    [SITE_ARMY_MOVE_FLAGS] = SITE("army_move_flags", 0,
+    [SITE_COMMANDER_MOVE_FLAGS] = SITE("commander_move_flags", 0,
  (0x073f55, 0x0744cf, 0x075496, 0x1202fe, 0x169cda, 0x1dc094, 0x1dc187, 0x1dce44, 0x1dceb4, 0x1df2e3,
                        0x1df68a),   0x328e10,
  (M(0x100384728), M(0x1004d3b84), M(0x1004d86cc), M(0x1004d9e34), M(0x100548434), M(0x100599f1c),
@@ -7201,10 +7229,10 @@ static const SiteInfo SITES[SITE_COUNT] = {
  (0x09ce41, 0x09ce97, 0x09cee9, 0x09cf25, 0x09cf70, 0x09cfee, 0x10a00e, 0x10a055, 0x10a0a5, 0x10a0cf,
                        0x10a17a, 0x126d70, 0x126db9, 0x31ffe1),   0x31fdd0,
  (M(0x10047ccf8), M(0x1005695fc)),   M(0x1005693a4)),
-    [SITE_UNIT_RESISTANCES] = SITE("unit_resistances", 0,
+    [SITE_UNIT_TRAIT_FLAGS] = SITE("unit_trait_flags", 0,
  (0), 0,
  (0), 0),
-    [SITE_UNIT_FLAGS] = SITE("unit_flags", 0,
+    [SITE_UNIT_MOVE_FLAGS] = SITE("unit_move_flags", 0,
  (0), 0,
  (0), 0),
     [SITE_SQUARE_CITADEL] = SITE("square_citadel", 0,
@@ -7316,7 +7344,7 @@ static const SiteInfo SITES[SITE_COUNT] = {
     [SITE_TRADE_INCOME_APPLY] = SITE("trade_income_apply", 0,
  (0x167abb),   0x1490b0,
  (0),   MAC_COPIES),
-    [SITE_UNIT_DAMAGE_BONUS] = SITE("unit_damage_bonus", 0,
+    [SITE_UNIT_STRENGTH_BONUS] = SITE("unit_strength_bonus", 0,
  (0x0dccc0, 0x1d505a, 0x1d6187, 0x32542f), 0x3239b0,
  (M(0x1003c2418), M(0x1003c42e0), M(0x1003cab30), M(0x1003eb108), M(0x1003eb264), M(0x1003eb3a4),
                        M(0x1003ed150), M(0x1003ed27c), M(0x1003ed3a8), M(0x1003ef350), M(0x100521f40), M(0x100523908)), M(0x10056b128)),

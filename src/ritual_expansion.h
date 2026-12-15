@@ -322,20 +322,23 @@ static void popupRitualsLeftOut(void) {
     okBox("CoE5SE: Rituals left out", text);
 }
 
+#define RITUALS_LEFT_OUT_TIP_FORMAT(log) "%.79s exceeded ritual slot limit; excess rituals left out. See " log "."
+#define LEFT_OUT_TIP_SIZE                256
+
 static void drawRitualsLeftOut(void) {
     if (!ritualsLeftOut.count) return;
     sectionBegin();
     sectionHeader("Rituals left out");
-    char label[80], tip[256];
+    char label[80], tip[LEFT_OUT_TIP_SIZE];
     for (int i = 0; i < ritualsLeftOut.count && i < RITUALS_LEFT_OUT_ROWS; i++) {
         modDisplayName(ritualsLeftOut.mods[i], label, sizeof label);
         textButton(0, label);
-        snprintf(tip, sizeof tip, "%.79s exceeded ritual slot limit; excess rituals left out. See coe5mod.log.", label);
+        snprintf(tip, sizeof tip, RITUALS_LEFT_OUT_TIP_FORMAT(LOG_SHOWN_PATH), label);
         tooltip(tip);
     }
     if (ritualsLeftOut.count > RITUALS_LEFT_OUT_ROWS) {
-        char more[80];
-        snprintf(more, sizeof more, "...and %d more. See coe5mod.log.", ritualsLeftOut.count - RITUALS_LEFT_OUT_ROWS);
+        char more[LEFT_OUT_MORE_SIZE];
+        snprintf(more, sizeof more, LEFT_OUT_MORE_FORMAT(LOG_SHOWN_PATH), ritualsLeftOut.count - RITUALS_LEFT_OUT_ROWS);
         textButton(0, more);
     }
     sectionEnd();

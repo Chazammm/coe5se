@@ -60,7 +60,7 @@ local recipes = {}
 recipes.Celestial = {
   build = function(p)
     fillPlane(p, VOID)
-    if gen.refuseSmallPlane("celestial walks", 26, 26) then
+    if gen.planeIsBigEnough("celestial walks", 26, 26) then
       local sx, sy = p.x + 24, p.y + 24
       gen.markWalk(sx, sy, VOID, 500, 0x65)
       gen.markWalk(sx, sy, VOID, 250, 0x66)
@@ -76,7 +76,7 @@ recipes.Celestial = {
     finish(p, true)
   end,
   special = function(p)
-    if not gen.refuseSmallPlane("celestial special squares", 26, 26) then return end
+    if not gen.planeIsBigEnough("celestial special squares", 26, 26) then return end
     local cx, cy = p.x + p.w // 2, p.y + p.h // 2
     local function terrainAt(x, y)
       if x < p.x or y < p.y or x >= p.x + p.w or y >= p.y + p.h then return -1 end
@@ -132,7 +132,7 @@ recipes.Celestial = {
 recipes.Sky = {
   build = function(p)
     fillPlane(p, SKY, function(i, j) return elysiumAt(p, i, j) == VOID and VOID or SKY end)
-    if gen.refuseSmallPlane("sky cloud banks", 12, 12) then
+    if gen.planeIsBigEnough("sky cloud banks", 12, 12) then
       local walks = gen.random(4) + 1 + (p.w * p.h) // 130
       for _ = 1, walks do
         local x, y, size
@@ -234,7 +234,7 @@ recipes.Sky = {
       if x and y then gen.setTerrain(x, y, CLOUD_CASTLE) end
     end
     if gen.random(100) < 20 then
-      local x, y = gen.findSpotByNeighbours(SKY, SKY, 9, 100)
+      local x, y = gen.findSpotByNeighbors(SKY, SKY, 9, 100)
       if x and y then
         gen.terrainBlob(PLAIN, x, y, gen.random(3) + 3, SKY, 25)
         gen.setTerrain(x, y, CASTLE_ARCANUM)
@@ -263,7 +263,7 @@ recipes.Agartha = {
       local t = elysiumAt(p, i, j)
       return (t == VOID or t == DEEP_SEA) and t or CAVE_WALL
     end)
-    if gen.refuseSmallPlane("agartha cavern", 8, 8) then
+    if gen.planeIsBigEnough("agartha cavern", 8, 8) then
       local x, y = gen.findCaveSpot(9)
       if x and y then
         gen.markWalk(x, y, CAVE_WALL, 27 + gen.random(4) + gen.random(4), 0xc9)
@@ -286,14 +286,14 @@ recipes.Agartha = {
     end
     gen.marksToTerrain(200, CAVE_WALL, ROCK_GROUND)
     local hasCave = false
-    local depth, height = get("mapDepth"), get("mapH")
+    local depth, height = get("mainMapWidth"), get("mapHeight")
     for x = 0, depth - 1 do
       for y = 0, height - 1 do
         if get("squareTerrain", x, y) == KATABATIC_CAVE then hasCave = true break end
       end
       if hasCave then break end
     end
-    if not hasCave and gen.random(100) < 20 and gen.refuseSmallPlane("agartha katabatic cave", 5, 5) then
+    if not hasCave and gen.random(100) < 20 and gen.planeIsBigEnough("agartha katabatic cave", 5, 5) then
       local x, y = caveSpot(true)
       if x and y then
         gen.markRect(x - 1, y - 1, 3, 3, 0xca)
@@ -301,7 +301,7 @@ recipes.Agartha = {
         gen.setTerrain(x, y, KATABATIC_CAVE)
       end
     end
-    if gen.refuseSmallPlane("agartha statue", 3, 3) then
+    if gen.planeIsBigEnough("agartha statue", 3, 3) then
       local x, y = caveSpot(true)
       if x and y then
         gen.markRect(x - 1, y - 1, 3, 3, 0xca)
@@ -322,7 +322,7 @@ recipes.Agartha = {
     gen.setGround(p.x, p.y, p.w, p.h, -1)
   end,
   special = function(p)
-    local depth, height = get("mapDepth"), get("mapH")
+    local depth, height = get("mainMapWidth"), get("mapHeight")
     local function cavernSquare()
       for _ = 1, 100000 do
         local x, y = gen.random(depth), gen.random(height)
@@ -343,12 +343,12 @@ recipes.Agartha = {
     if x and y then gen.setTerrain(x, y, GRANITE_CITADEL) end
     local society = get("society")
     if gen.random(100) < 25 or society == 1 or society == 11 then
-      x, y = gen.findSpotByNeighbours(CAVE_WALL, ROCK_GROUND, 2, 3)
+      x, y = gen.findSpotByNeighbors(CAVE_WALL, ROCK_GROUND, 2, 3)
       if x and y then gen.setTerrain(x, y, SEALED_CHAMBER) end
     end
     local CAVE_SITES = {[0] = FUNGUS_FOREST, CRYSTAL_FOREST, CAVERN_POOLS, STALAGMITES}
     local DEPOSITS = {[4] = DEEP_IRON, [5] = DEEP_IRON, [6] = DEEP_SILVER, [7] = DEEP_SILVER, [8] = DEEP_GOLD, [9] = CAVE_TEMPLE}
-    local mapW = get("mapW")
+    local mapW = get("mapWidth")
     for sy = p.y, p.y + p.h - 1 do
       for sx = p.x, p.x + p.w - 1 do
         local t = get("squareTerrain", sx, sy)
@@ -383,7 +383,7 @@ recipes.Agartha = {
 -- ---- Inferno: a cave world around Kokytos, Pandemonium and the Inferno, framed in Void ----
 recipes.Inferno = {
   build = function(p)
-    if not gen.refuseSmallPlane("inferno", 28, 28) then
+    if not gen.planeIsBigEnough("inferno", 28, 28) then
       fillPlane(p, VOID)
       finish(p, false)
       return
@@ -462,7 +462,7 @@ recipes.Inferno = {
     gen.setGround(p.x, p.y, p.w, p.h, -1)
   end,
   special = function(p)
-    local mapW, mapH = get("mapW"), get("mapH")
+    local mapW, mapH = get("mapWidth"), get("mapHeight")
     local function terrainAt(x, y)
       if x < 0 or y < 0 or x >= mapW or y >= mapH then return -1 end
       return get("squareTerrain", x, y)
@@ -591,7 +591,7 @@ recipes.Elemental = {
       put(p, x, y, GATEWAY)
       gates[name] = {x, y}
     end
-    if gen.refuseSmallPlane("elemental fire", 27, 34) then
+    if gen.planeIsBigEnough("elemental fire", 27, 34) then
       gen.markWalk(X + 20, Y + 20, VOID, 200, 1)
       gen.marksToTerrain(1, VOID, FLAMES)
       gen.markBlob(X + 20, Y + 26, 33, 2)
@@ -602,12 +602,12 @@ recipes.Elemental = {
       gen.marksToTerrainChance(2, MAGMA, 100)
       gate("fire", X + 20, Y + 20)
     end
-    if gen.refuseSmallPlane("elemental air", 45, 31) then
+    if gen.planeIsBigEnough("elemental air", 45, 31) then
       gen.markWalk(X + 44, Y + 20, VOID, 200, 3)
       gen.marksToTerrain(3, VOID, CLOUDS)
       gate("air", X + 44, Y + 20)
     end
-    if gen.refuseSmallPlane("elemental earth", 31, 51) then
+    if gen.planeIsBigEnough("elemental earth", 31, 51) then
       gen.markWalk(X + 20, Y + 44, VOID, 200, 4)
       gen.marksToTerrain(4, VOID, CAVE_WALL)
       for _ = 1, 15 do
@@ -617,14 +617,14 @@ recipes.Elemental = {
       gen.marksToTerrainChance(5, ROCK_GROUND, 100)
       gate("earth", X + 20, Y + 44)
     end
-    if gen.refuseSmallPlane("elemental water", 55, 55) then
+    if gen.planeIsBigEnough("elemental water", 55, 55) then
       gen.markWalk(X + 44, Y + 44, VOID, 200, 6)
       gen.marksToTerrain(6, VOID, DEEP_SEA)
       gen.markWalk(X + 46, Y + 46, DEEP_SEA, 33, 7)
       gen.marksToTerrain(7, DEEP_SEA, FROZEN_WASTE)
       gate("water", X + 44, Y + 44)
     end
-    if gen.refuseSmallPlane("elemental nexus", 40, 35) then
+    if gen.planeIsBigEnough("elemental nexus", 40, 35) then
       local cx, cy = X + 32, Y + 32
       put(p, cx, cy, NEXUS)
       put(p, cx - 1, cy, ASH_FIELD) put(p, cx + 1, cy, ASH_FIELD)
@@ -698,8 +698,8 @@ recipes.Void = {
   end,
   special = function(p)
     local colors = 0
-    for x = 0, get("mapDepth") - 1 do
-      for y = 0, get("mapH") - 1 do
+    for x = 0, get("mainMapWidth") - 1 do
+      for y = 0, get("mapHeight") - 1 do
         if get("squareTerrain", x, y) == COLOR_OUT_OF_SPACE then colors = colors + 1 end
       end
     end

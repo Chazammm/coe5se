@@ -44,13 +44,13 @@ static const char *const BLESS_GAME_POOL_NAMES[BLESS_GAME_POOLS] = {"Blessed", "
 
 typedef struct { const char *effect; short chance; int amount, cap; } BlessSeed;
 static const BlessSeed BLESS_EL_SEEDS[] = {
-    {"morale", 126, 1, 3}, {"Hit Points", 252, 1, 50}, {"mr", 126, 1, 3}, {"str", 126, 1, 1},
-    {"str", 10, 1, 2}, {"Protection", 10, 1, 2}, {"awe", 10, 1, 3}, {"fireaura", 10, 2, 3}, {"pierceres", 10, 1, 1},
+    {"morale", 126, 1, 3}, {"hp", 252, 1, 50}, {"mr", 126, 1, 3}, {"str", 126, 1, 1},
+    {"str", 10, 1, 2}, {"protection", 10, 1, 2}, {"awe", 10, 1, 3}, {"fireaura", 10, 2, 3}, {"pierceres", 10, 1, 1},
     {"Divine Protection", 10, 3, 6}, {"holyvengeance", 10, 1, 3},
 };
 static const BlessSeed BLESS_DARK_SEEDS[] = {
-    {"str", 1, 1, 4}, {"Protection", 1, 1, 3}, {"fear", 1, 1, 1}, {"fireaura", 1, 2, 6}, {"fireres", 1, 50, 100}, {"coldres", 1, 50, 100},
-    {"shockres", 1, 50, 50}, {"poisonres", 1, 50, 50}, {"varregen", 1, 5, 10}, {"acutesenses", 1, 1, 1}, {"Hit Points", 3, 2, 80},
+    {"str", 1, 1, 4}, {"protection", 1, 1, 3}, {"fear", 1, 1, 1}, {"fireaura", 1, 2, 6}, {"fireres", 1, 50, 100}, {"coldres", 1, 50, 100},
+    {"shockres", 1, 50, 50}, {"poisonres", 1, 50, 50}, {"varregen", 1, 5, 10}, {"acutesenses", 1, 1, 1}, {"hp", 3, 2, 80},
 };
 
 static void seedGameBlessPool(int pool) {

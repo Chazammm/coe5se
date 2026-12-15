@@ -223,15 +223,43 @@ static int namedAfflictionWord(const char *line, size_t len, const char *word) {
     return *p == '"';
 }
 
+static struct { int open, mod, level, prefixed, banner; unsigned int file; } afflictionOuterBlock = {0, -1, -1, 0, 0, 0};
+
+static void followAfflictionOuterBlock(const char *word, size_t len) {
+    if (spellWordIs(word, len, "newaffliction")) afflictionOuterBlock.open = 1;
+    else if (!spellWordIs(word, len, "descr") && !spellWordIs(word, len, "battleaff") && !spellWordIs(word, len, "icon")) afflictionOuterBlock.open = 0;
+}
+
+static void noteAfflictionHeaderLine(const char *line) {
+    if (G32(RVA_MOD_LINE) == 0) afflictionOuterBlock.open = afflictionOuterBlock.prefixed = afflictionOuterBlock.banner = 0;
+    const char *word = sidecarLineText(line);
+    if (!word) return;
+    word += strspn(word, " \t");
+    size_t len = strcspn(word, " \t\r\n#");
+    if (!len) return;
+    followAfflictionOuterBlock(word, len);
+    afflictionOuterBlock.prefixed = 1;
+}
+
+static int afflictionIconNeverMods(void) { return readingSidecarNow() || readingPrefixedLine(); }
+
+static int isBannerIconText(const char *args) {
+    skipSpaces(&args);
+    if (*args == '"') args++;
+    return *args && *args != '-' && !isdigit((unsigned char)*args) && strncmp(args, "./", 2) != 0;
+}
+
 static int afflictionIconOutsideContent(const char *line, size_t len, int mod, int level) {
-    static int inBlock, blockMod = -1, blockLevel = -1;
-    static unsigned int blockFile;
-    if (mod != blockMod || level != blockLevel || modFileNow() != blockFile) inBlock = 0;
-    blockMod = mod, blockLevel = level, blockFile = modFileNow();
-    if (spellWordIs(line, len, "newaffliction")) return inBlock = 1, 0;
-    if (!inBlock) return 0;
-    if (spellWordIs(line, len, "icon")) return 1;
-    if (!spellWordIs(line, len, "descr") && !spellWordIs(line, len, "battleaff")) inBlock = 0;
+    if (mod != afflictionOuterBlock.mod || level != afflictionOuterBlock.level || modFileNow() != afflictionOuterBlock.file) {
+        if (!(afflictionOuterBlock.prefixed && level == 1)) afflictionOuterBlock.open = 0;
+        afflictionOuterBlock.banner = 0;
+    }
+    afflictionOuterBlock.prefixed = 0;
+    afflictionOuterBlock.mod = mod, afflictionOuterBlock.level = level, afflictionOuterBlock.file = modFileNow();
+    followAfflictionOuterBlock(line, len);
+    if (!spellWordIs(line, len, "icon")) return 0;
+    if (afflictionIconNeverMods() || (afflictionOuterBlock.open && (afflictionOuterBlock.banner || !isBannerIconText(line + len)))) return 1;
+    afflictionOuterBlock.banner = 1;
     return 0;
 }
 
@@ -256,6 +284,10 @@ static const char *afflictionWordLineHook(const char *line, size_t len, int mod,
         if (spellWordIs(line, len, "icon")) return afflictionIconLine(args, mod), NULL;
         if (spellWordIs(line, len, "end")) return finishAfflictionBlock(), NULL;
         finishAfflictionBlock();
+    }
+    if (spellWordIs(line, len, "icon") && afflictionIconNeverMods()) {
+        refuseC5mLine("icon", spellModName(mod), "no_affliction_block", "line=%d text=%.60s", G32(RVA_MOD_LINE), args);
+        return NULL;
     }
     if (namedAfflictionWord(line, len, "affres")) return affresNamedLine(args, mod), NULL;
     int item = G32(RVA_MONSTER_CURRENT) < 0 && G32(RVA_ITEM_CURRENT) >= 0;
@@ -626,14 +658,69 @@ static int lAfflictionCardLine(lua_State *L) {
     return 1;
 }
 
+// ---- The game's afflictions by name, for coe5.giveAffliction and coe5.cureAffliction --------------------------
+static const struct { const char *name; int bit; } GAME_AFFLICTION_NAMES[] = {
+    {"Disease", 0}, {"Curse", 1}, {"Decay", 2}, {"Sleep", 3}, {"Paralyzation", 4}, {"Burn", 5}, {"Stun", 6}, {"Bleeding", 7},
+    {"Earth Grip", 8}, {"Entanglement", 9}, {"Imprison in Ice", 10}, {"Weakness", 11}, {"Transform into Tree", 12}, {"Insanity", 13},
+    {"Horrormark", 14}, {"Horrormark - Great", 15}, {"Summoning Sickness", 16}, {"Confusion", 18}, {"Turn into Gold", 19},
+    {"Lost an Eye", 20}, {"Lost the Other Eye", 21}, {"Chest Wound", 22}, {"Never Healing Wound", 23}, {"Battle Fright", 24},
+    {"Feeblemind", 25}, {"Blindness", 26}, {"Temporary Insanity", 27}, {"Death wish", 28}, {"Debilitating wound", 29},
+    {"Festering wound", 30}, {"Afraid", 31}, {"Stuck in net", 32}, {"Stationary", 34}, {"Exhausted", 35}, {"Petrified", 36},
+    {"Slimed", 38}, {"Ghost shackles", 40}, {"Frozen", 43},
+    {"Diseased", 0}, {"Cursed", 1}, {"Decaying", 2}, {"Asleep", 3}, {"Paralyzed", 4}, {"Burning", 5}, {"Stunned", 6},
+    {"Profuse bleeding", 7}, {"Earth Gripped", 8}, {"Entangled", 9}, {"Imprisoned in Ice", 10}, {"Weakened", 11}, {"Confused", 18},
+    {"Turned into Gold", 19}, {"Feebleminded", 25}, {"Blind", 26}, {"Fatigued", 37}, {"Shackled", 40}, {"Panicked", 41},
+    {"Numbness", 43},
+};
+
+static int gameAfflictionBitOfName(const char *name) {
+    for (size_t i = 0; i < sizeof GAME_AFFLICTION_NAMES / sizeof GAME_AFFLICTION_NAMES[0]; i++)
+        if (!strcasecmp(GAME_AFFLICTION_NAMES[i].name, name)) return GAME_AFFLICTION_NAMES[i].bit;
+    return -1;
+}
+
+static int afflictionArgIsGame(lua_State *L) {
+    if (lua_type(L, 2) == LUA_TNUMBER) return 1;
+    if (lua_type(L, 2) != LUA_TSTRING) return 0;
+    const char *name = lua_tostring(L, 2);
+    return !customAfflictionDeclared(findCustomAffliction(name)) && gameAfflictionBitOfName(name) >= 0;
+}
+
+static void useGameAfflictionBits(lua_State *L) {
+    if (lua_type(L, 2) != LUA_TSTRING) return;
+    lua_pushinteger(L, (lua_Integer)(1ULL << gameAfflictionBitOfName(lua_tostring(L, 2))));
+    lua_replace(L, 2);
+}
+
 static int lGiveAffliction(lua_State *L) {
+    if (afflictionArgIsGame(L)) {
+        useGameAfflictionBits(L);
+        return runGameCall(L, "coe5.giveAffliction", BOTH_BUILDS_CALL(RVA_ADD_AFFLICTION), "uU", 'v');
+    }
     int unit, k;
     if (!luaAfflictionArgs(L, "coe5.giveAffliction", 0, &unit, &k)) return lua_pushnil(L), 1;
     lua_pushboolean(L, giveCustomAffliction(unit, k));
     return 1;
 }
 
+static int cureGameAffliction(lua_State *L) {
+    lua_Integer u = luaL_checkinteger(L, 1), bits = luaL_checkinteger(L, 2);
+    const char *reason = refuseFromDeadLuaScript(L, "coe5.cureAffliction") ? "dead_script" : !afflictionUnitInUse((int)u) ? "no_unit" : NULL;
+    if (reason) {
+        if (strcmp(reason, "dead_script"))
+            refuseLuaCall(runningLuaMod(), "coe5.cureAffliction", reason, "unit=%lld bits=0x%llx", (long long)u, (unsigned long long)bits);
+        return lua_pushnil(L), 1;
+    }
+    AFFLICTION_WORD(u) &= ~(unsigned long long)bits;
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
 static int lCureAffliction(lua_State *L) {
+    if (afflictionArgIsGame(L)) {
+        useGameAfflictionBits(L);
+        return cureGameAffliction(L);
+    }
     int unit, k;
     if (!luaAfflictionArgs(L, "coe5.cureAffliction", 0, &unit, &k)) return lua_pushnil(L), 1;
     lua_pushboolean(L, cureCustomAffliction(unit, k));
@@ -721,15 +808,3 @@ static int lAfflictedUnits(lua_State *L) {
     return 1;
 }
 
-static int lRemoveAffliction(lua_State *L) {
-    lua_Integer u = luaL_checkinteger(L, 1), bits = luaL_checkinteger(L, 2);
-    const char *reason = refuseFromDeadLuaScript(L, "coe5.removeAffliction") ? "dead_script" : !afflictionUnitInUse((int)u) ? "no_unit" : NULL;
-    if (reason) {
-        if (strcmp(reason, "dead_script"))
-            refuseLuaCall(runningLuaMod(), "coe5.removeAffliction", reason, "unit=%lld bits=0x%llx", (long long)u, (unsigned long long)bits);
-        return lua_pushnil(L), 1;
-    }
-    AFFLICTION_WORD(u) &= ~(unsigned long long)bits;
-    lua_pushboolean(L, 1);
-    return 1;
-}

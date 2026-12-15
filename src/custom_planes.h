@@ -6,6 +6,9 @@
 #define PLANE_FIRST_HOST          1
 #define PLANE_LAST_HOST           9
 
+#define TERRAIN_VOID              50
+#define PLANE_EDGE                2
+
 #define PLANE_SWAP_MAX            64
 
 typedef struct {
@@ -15,6 +18,7 @@ typedef struct {
     int sizeFromLike;
     int index;
     int skipped;
+    int edgeX, edgeY;
     char icon[MAX_PATH];
     int recipe, populate;
     int swapCount;
@@ -179,36 +183,98 @@ static void writeCustomPlaneRecord(int index, const char *name, int x, int y, in
     setPlaneField(index, PLANE_H, h);
 }
 
-static int planCustomPlanes(int placeX[], int placeY[], int host[]) {
+static int planCustomPlanesWith(int edge, int placeX[], int placeY[], int host[], int *skipped) {
     int elysium2X = planeField(PLANE_ELYSIUM2, PLANE_X), elysium2W = planeField(PLANE_ELYSIUM2, PLANE_W);
     int freeColumns = MAP_COLUMNS_MAX - (elysium2X + elysium2W), besideWidth = 0;
     int hostBottom[PLANE_LAST_HOST + 1] = {0};
+    *skipped = 0;
     for (int k = PLANE_FIRST_HOST; k <= PLANE_LAST_HOST; k++) hostBottom[k] = planeField(k, PLANE_Y) + planeField(k, PLANE_H);
     for (int i = 0; i < customPlaneCount; i++) {
         CustomPlane *p = &customPlanes[i];
-        host[i] = -1;
-        if (p->w <= freeColumns - besideWidth) {
-            placeX[i] = elysium2X + besideWidth, placeY[i] = 0;
-            besideWidth += p->w;
+        int rowsFree = (PLANE_ROWS_MAX - p->h) / 2;
+        p->edgeX = p->fromWords ? edge : 0, p->edgeY = p->edgeX < rowsFree ? p->edgeX : rowsFree;
+        int w = p->w + 2 * p->edgeX, h = p->h + 2 * p->edgeY;
+        host[i] = -1, p->skipped = 0;
+        if (w <= freeColumns - besideWidth) {
+            placeX[i] = elysium2X + besideWidth + p->edgeX, placeY[i] = p->edgeY;
+            besideWidth += w;
             continue;
         }
         int best = -1;
         for (int k = PLANE_FIRST_HOST; k <= PLANE_LAST_HOST; k++) {
             int rows = PLANE_ROWS_MAX - hostBottom[k];
-            if (planeField(k, PLANE_W) >= p->w && rows >= p->h && (best < 0 || rows < PLANE_ROWS_MAX - hostBottom[best])) best = k;
+            if (planeField(k, PLANE_W) >= w && rows >= h && (best < 0 || rows < PLANE_ROWS_MAX - hostBottom[best])) best = k;
         }
         if (best < 0) {
-            p->skipped = 1;
+            p->skipped = 1, ++*skipped;
             placeX[i] = placeY[i] = -1;
-            writeLog("plane_skipped", "mod=%s name=%s w=%d h=%d reason=no_room free_columns=%d", p->mod, p->name, p->w, p->h,
-                     freeColumns - besideWidth);
             continue;
         }
         host[i] = best;
-        placeX[i] = planeField(best, PLANE_X), placeY[i] = hostBottom[best];
-        hostBottom[best] += p->h;
+        placeX[i] = planeField(best, PLANE_X) + p->edgeX, placeY[i] = hostBottom[best] + p->edgeY;
+        hostBottom[best] += h;
     }
     return besideWidth;
+}
+
+static int planCustomPlanes(int placeX[], int placeY[], int host[]) {
+    int skipped, plainSkipped, edge = PLANE_EDGE, besideWidth = planCustomPlanesWith(PLANE_EDGE, placeX, placeY, host, &skipped);
+    if (skipped) {
+        besideWidth = planCustomPlanesWith(0, placeX, placeY, host, &plainSkipped);
+        if (plainSkipped < skipped) edge = 0, writeLog("plane_edges_left_out", "reason=no_room planes=%d", customPlaneCount);
+        else besideWidth = planCustomPlanesWith(PLANE_EDGE, placeX, placeY, host, &skipped);
+    }
+    int freeColumns = MAP_COLUMNS_MAX - (planeField(PLANE_ELYSIUM2, PLANE_X) + planeField(PLANE_ELYSIUM2, PLANE_W)) - besideWidth;
+    for (int i = 0; i < customPlaneCount; i++) {
+        const CustomPlane *p = &customPlanes[i];
+        if (p->skipped)
+            writeLog("plane_skipped", "mod=%s name=%s w=%d h=%d reason=no_room free_columns=%d edge=%d", p->mod, p->name, p->w, p->h, freeColumns, edge);
+    }
+    return besideWidth;
+}
+
+static short *squareTerrainAt(int x, int y) {
+    return (short *)(GAME_PTR(RVA_SQUARE_RECORDS) + ((size_t)x * MAP_COLUMN_SQUARES + (size_t)y) * SQUARE_SIZE + SQUARE_TERRAIN_TYPE);
+}
+
+static void layPlaneEdge(const CustomPlane *p, int x, int y, int terrain, SetGroundRectFn ground) {
+    int left = x - p->edgeX, top = y - p->edgeY, right = x + p->w + p->edgeX, bottom = y + p->h + p->edgeY;
+    if (!p->edgeX && !p->edgeY) return;
+    for (int sx = left; sx < right; sx++)
+        for (int sy = top; sy < bottom; sy++)
+            if (sx < x || sx >= x + p->w || sy < y || sy >= y + p->h) *squareTerrainAt(sx, sy) = (short)terrain;
+    if (p->edgeX) ground(left, top, p->edgeX, bottom - top, -1), ground(x + p->w, top, p->edgeX, bottom - top, -1);
+    if (p->edgeY) ground(x, top, p->w, p->edgeY, -1), ground(x, y + p->h, p->w, p->edgeY, -1);
+}
+
+static int planeEndsInVoid(const CustomPlane *p, int x, int y) {
+    for (int i = 0; i < p->w; i++)
+        for (int j = 0; j < p->h; j++)
+            if ((!i || !j || i == p->w - 1 || j == p->h - 1) && *squareTerrainAt(x + i, y + j) != TERRAIN_VOID) return 0;
+    return 1;
+}
+
+static void addPlaneEdges(SetGroundRectFn ground) {
+    if (previewWorldOn()) return;
+    int added = 0;
+    for (int i = 0; i < customPlaneCount; i++) {
+        const CustomPlane *p = &customPlanes[i];
+        if (p->skipped || p->index < 0 || (!p->edgeX && !p->edgeY)) continue;
+        int x = planeField(p->index, PLANE_X), y = planeField(p->index, PLANE_Y);
+        if (planeField(p->index, PLANE_W) != p->w || planeField(p->index, PLANE_H) != p->h) continue;
+        if (planeEndsInVoid(p, x, y)) {
+            layPlaneEdge(p, x, y, 0, ground);
+            continue;
+        }
+        setPlaneField(p->index, PLANE_X, x - p->edgeX);
+        setPlaneField(p->index, PLANE_Y, y - p->edgeY);
+        setPlaneField(p->index, PLANE_W, p->w + 2 * p->edgeX);
+        setPlaneField(p->index, PLANE_H, p->h + 2 * p->edgeY);
+        writeLog("plane_edge_added", "mod=%s name=%s index=%d x=%d y=%d w=%d h=%d", p->mod, p->name, p->index, x - p->edgeX, y - p->edgeY,
+                 p->w + 2 * p->edgeX, p->h + 2 * p->edgeY);
+        added++;
+    }
+    if (added) setCustomPlaneCameras();
 }
 
 #define PLANE_SKY      2
@@ -257,7 +323,7 @@ static void placeCustomPlanes(void) {
         int index = ++last;
         writeCustomPlaneRecord(index, p->name, placeX[i], placeY[i], p->w, p->h);
         p->index = index;
-        if (placeY[i] + p->h > mapH) mapH = placeY[i] + p->h;
+        if (placeY[i] + p->h + p->edgeY > mapH) mapH = placeY[i] + p->h + p->edgeY;
         writeLog("plane_placed", "mod=%s name=%s index=%d x=%d y=%d w=%d h=%d stacked_under=%d", p->mod, p->name, index, placeX[i],
                  placeY[i], p->w, p->h, host[i]);
     }
@@ -275,6 +341,7 @@ static void placeCustomPlanes(void) {
         if (customPlanes[i].file[0]) loadCustomPlaneFile(&customPlanes[i]);
         previewTerrainStepWord(&customPlanes[i], "planefile");
         buildCustomPlane(&customPlanes[i]);
+        layPlaneEdge(&customPlanes[i], placeX[i], placeY[i], TERRAIN_VOID, GAME_FN(SetGroundRectFn, RVA_SET_GROUND_RECT));
     }
     setCustomPlaneCameras();
     resetCustomPlaneImages();
@@ -302,6 +369,7 @@ static void populateAfterVoidHook(void) {
     previewSetSource(PREVIEW_SOURCE_WORLD);
     populateCustomPlanes();
     populateFactions();
+    addPlaneEdges(GAME_FN(SetGroundRectFn, RVA_SET_GROUND_RECT));
 }
 #else
 #define POPULATE_AFTER_VOID_TARGET RVA_SPELL_BUG_CHECK
@@ -309,6 +377,7 @@ static void populateAfterVoidHook(const char *text, int level) {
     GAME_FN(void (*)(const char *, int), RVA_SPELL_BUG_CHECK)(text, level);
     populateCustomPlanes();
     populateFactions();
+    addPlaneEdges(GAME_FN(SetGroundRectFn, RVA_SET_GROUND_RECT));
 }
 #endif
 

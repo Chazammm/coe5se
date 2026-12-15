@@ -1,6 +1,7 @@
 #pragma once
 
 static void finishSpellBlock(void);
+static void noteAfflictionHeaderLine(const char *line);
 static void maxdataReadingAt(int mod, int start);
 static const char *findModFile(const char *folder, const char *spec, const char *const endings[2], const char *const reasons[4], char *path,
                                size_t size);
@@ -182,7 +183,11 @@ static void takeIncludeLine(int mod, int level, int kind, const char *file) {
 static char *modLineReadHook(char *buf, int size, void *file) {
     char *got = nextModLineRead(buf, size, file);
     sidecar.prefixedLine = 0;
-    if (!got || !sidecar.prefixedLines) return got;
+    if (!got) return got;
+    if (!sidecar.prefixedLines) {
+        noteAfflictionHeaderLine(buf);
+        return got;
+    }
     const char *text = buf;
     if (!sidecar.reading || sidecar.includeC5m) {
         const char *after = sidecarLineText(buf);

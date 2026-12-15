@@ -380,8 +380,10 @@ static void popupTablesLeftOut(void) {
     }
 }
 
+#define TABLE_LEFT_OUT_TIP_FORMAT(log) "%.79s exceeded slot limit; excess entries left out. See " log "."
+
 static void drawTablesLeftOut(void) {
-    char label[80], tip[256];
+    char label[80], tip[LEFT_OUT_TIP_SIZE];
     for (int t = 0; t < TABLE_MOVE_COUNT; t++) {
         if (!tableLeftOut[t].count) continue;
         sectionBegin();
@@ -389,12 +391,12 @@ static void drawTablesLeftOut(void) {
         for (int i = 0; i < tableLeftOut[t].count && i < TABLE_LEFT_OUT_ROWS; i++) {
             modDisplayName(tableLeftOut[t].mods[i], label, sizeof label);
             textButton(0, label);
-            snprintf(tip, sizeof tip, "%.79s exceeded slot limit; excess entries left out. See coe5mod.log.", label);
+            snprintf(tip, sizeof tip, TABLE_LEFT_OUT_TIP_FORMAT(LOG_SHOWN_PATH), label);
             tooltip(tip);
         }
         if (tableLeftOut[t].count > TABLE_LEFT_OUT_ROWS) {
-            char more[80];
-            snprintf(more, sizeof more, "...and %d more. See coe5mod.log.", tableLeftOut[t].count - TABLE_LEFT_OUT_ROWS);
+            char more[LEFT_OUT_MORE_SIZE];
+            snprintf(more, sizeof more, LEFT_OUT_MORE_FORMAT(LOG_SHOWN_PATH), tableLeftOut[t].count - TABLE_LEFT_OUT_ROWS);
             textButton(0, more);
         }
         sectionEnd();

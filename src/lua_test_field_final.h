@@ -36,7 +36,14 @@ static void noteTestFieldFinalIssue(const char *code, int unit, int x, int y) {
     if (testFieldFinal.issueCount < TEST_FIELD_FINAL_ISSUES) testFieldFinal.issues[testFieldFinal.issueCount++] = (TestFieldFinalIssue){code, unit, x, y};
 }
 
+#ifndef __APPLE__
+static void resetTestFieldReport(void);
+#endif
+
 static void resetTestFieldFinal(void) {
+#ifndef __APPLE__
+    resetTestFieldReport();
+#endif
     free(testFieldFinal.initial);
     free(testFieldFinal.map);
     free(testFieldFinal.units);
@@ -307,6 +314,7 @@ static int lTestFieldFinalState(lua_State *L) {
         setBoolField(L, "monsterChanged", u->monster != u->createdMonster);
         setBoolField(L, "identityMatches", identity);
         setBoolField(L, "currentAlive", identity && hp > 0);
+        setIntField(L, "currentHp", hp);
         setIntField(L, "currentHP", hp);
         setIntField(L, "currentMonster", identity ? G16(RVA_UNIT_MONSTER + at) : -1);
         setIntField(L, "currentOwner", identity ? G16(RVA_UNIT_PLAYER + at) : -1);

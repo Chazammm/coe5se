@@ -348,7 +348,7 @@ static void selfcheckGameCopy(const char *call) {
         if (COPY_CHECK_ROWS[i].target.copy && !strcmp(COPY_CHECK_ROWS[i].name, call)) row = i;
     if (row < 0 || copyCheckDone[row]) return;
     if (COPY_CHECK_ROWS[row].result == 'v' || !strcmp(COPY_CHECK_ROWS[row].name, "coe5.commanderLearnRitual") ||
-        !strcmp(COPY_CHECK_ROWS[row].name, "coe5.unitRemoveTempAbility") ||
+        !strcmp(COPY_CHECK_ROWS[row].name, "coe5.removeUnitTempAbility") ||
         !strcmp(COPY_CHECK_ROWS[row].name, "coe5.squareHold") ||
         !strcmp(COPY_CHECK_ROWS[row].name, "coe5.toggleAutoRecruit") ||
         !strcmp(COPY_CHECK_ROWS[row].name, "coe5.unmemorizeSpell") ||

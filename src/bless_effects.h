@@ -51,9 +51,9 @@ static const BlessEffect BLESS_EFFECTS[] = {
     ABILITY("morale", 0x28, R, BM_MORALE, "Morale", "Morale +%d"),
     ABILITY("str", 0x2a, R, BM_STRENGTH, "Strength", "Strength +%d"),
     ABILITY("mr", 0x12, R, BM_MR, "Magic Resistance", "Magic Resistance +%d"),
-    ABILITY("Hit Points", 0x70, R, BM_HIT_POINTS, "Hit Points", "Hit Points +%d"),
-    ABILITY("Protection", 0x1b, R, BM_ARMOR_BONUS, "Protection", "Protection +%d"),
-    ABILITY("Armor", 0x13, R, BM_ARMOR, "Armor", "Armor %d"),
+    ABILITY("hp", 0x70, R, BM_HIT_POINTS, "Hit Points", "Hit Points +%d"),
+    ABILITY("protection", 0x1b, R, BM_ARMOR_BONUS, "Protection", "Protection +%d"),
+    ABILITY("armor", 0x13, R, BM_ARMOR, "Armor", "Armor %d"),
     ABILITY("awe", 0x15, CA, BM_AWE, "Awe", "Awe +%d"),
     ABILITY("fireaura", 0x31, RA, BM_FIRE_SHIELD, "Fire Shield", "Fire Shield %d"),
     ABILITY("holyvengeance", 0x4e5, R, BM_HOLY_VENGEANCE, "Holy Vengeance", "Holy Vengeance %d"),
@@ -81,7 +81,7 @@ static const BlessEffect BLESS_EFFECTS[] = {
     ABILITY("acidblood", 0x2f, R, 0, "Acid Blood", "Acid Blood %d"),
     ABILITY("Wall Cover", 0x198, R, 0, "Wall Cover", "Wall Cover %d"),
     ABILITY("Wall Range Bonus", 0x1a6, RA, 0, "Wall Range Bonus", "Wall Range Bonus %d"),
-    ABILITY("Range Bonus", 0xc7, RA, 0, "Range Bonus", "Range Bonus %d"),
+    ABILITY("rangebonus", 0xc7, RA, 0, "Range Bonus", "Range Bonus %d"),
     ABILITY("spellrange", 0xc6, RA, 0, "Spell Range Bonus", "Spell Range Bonus %d"),
     ABILITY("siegetunnel", 0x1b1, R, 0, "Siege Tunneling", "Siege Tunneling %d"),
     ABILITY("tunnelmove", 0x1ab, R, 0, "Combat Burrowing", "Combat Burrowing %d"),
@@ -136,7 +136,7 @@ static const BlessEffect BLESS_EFFECTS[] = {
     FLAG("berserker", 40, 0, R, 0, "Berserker"),
     FLAG("invul", 32, 0, R, 0, "Invulnerability"),
     FLAG("nonmaginvul", 49, 0, R, 0, "Non-Magical Invulnerability"),
-    FLAG("Combat Caster", 19, 0, R, 0, "Combat Caster"),
+    FLAG("combatcaster", 19, 0, R, 0, "Combat Caster"),
     FLAG_LINE("Fire Resistance (100)", 0, BM_FIRE_RES, "Fire Resistance", "Fire Resistance 100"),
     FLAG_LINE("Cold Resistance (100)", 1, BM_COLD_RES, "Cold Resistance", "Cold Resistance 100"),
     FLAG_LINE("Poison Resistance (100)", 2, BM_POISON_RES, "Poison Resistance", "Poison Resistance 100"),
@@ -180,7 +180,13 @@ static const struct { const char *name, *why; } BLESS_LEFT_OUT[] = {
 
 static int blessEffectQuoted(int e) { return strpbrk(BLESS_EFFECTS[e].name, " ABCDEFGHIJKLMNOPQRSTUVWXYZ") != NULL; }
 
+static const struct { const char *label, *name; } BLESS_OLD_LABELS[] = {
+    {"Hit Points", "hp"}, {"Protection", "protection"}, {"Armor", "armor"}, {"Range Bonus", "rangebonus"}, {"Combat Caster", "combatcaster"},
+};
+
 static int blessEffectNamed(const char *name, int quoted) {
+    for (size_t i = 0; quoted && i < sizeof BLESS_OLD_LABELS / sizeof BLESS_OLD_LABELS[0]; i++)
+        if (!strcasecmp(BLESS_OLD_LABELS[i].label, name)) name = BLESS_OLD_LABELS[i].name, quoted = 0;
     for (int e = 0; e < BLESS_EFFECT_COUNT; e++)
         if (blessEffectQuoted(e) == quoted && (quoted ? !strcasecmp(BLESS_EFFECTS[e].name, name) : !strcmp(BLESS_EFFECTS[e].name, name))) return e;
     return -1;

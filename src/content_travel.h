@@ -42,7 +42,8 @@ static u64 contentModsFingerprint(void) {
 
 // ---- Writing: CWRT --------------------------------------------------------------------------------
 static int contentWriteKeyOrder(const ContentWrite *a, const ContentWrite *b) {
-    int ownStore = a->kind == CONTENT_CASTER_MAX_CAST || a->kind == CONTENT_NOEXPLODE || a->kind == CONTENT_WEAPON_TRAITS;
+    int ownStore = a->kind == CONTENT_CASTER_MAX_CAST || a->kind == CONTENT_NOEXPLODE || a->kind == CONTENT_WEAPON_TRAITS ||
+                   a->kind == CONTENT_MOVE_WORD || a->kind == CONTENT_MIN_RANGE || a->kind == CONTENT_CHAIN;
     if (a->kind != b->kind) return a->kind < b->kind ? -1 : 1;
     if (a->index != b->index) return a->index < b->index ? -1 : 1;
     if (a->offset != b->offset) return a->offset < b->offset ? -1 : 1;
@@ -258,6 +259,15 @@ static const char *contentWriteEntryRefusal(const ContentWriteRead *e) {
     if (e->kind == CONTENT_CASTER_MAX_CAST)
         return e->offset || e->width != 2 ? "no_place" : contentBytesInRange(e->bytes, 2, 0, COMMANDER_CAST_MAX) ? NULL : "out_of_range";
     if (e->kind == CONTENT_NOEXPLODE) return e->offset || e->width != 1 ? "no_place" : e->bytes[0] > 1 ? "out_of_range" : NULL;
+    if (e->kind == CONTENT_MOVE_WORD)
+        return e->offset < 0 || e->offset >= MOVE_WORD_PLACE(MOVE_WORD_COUNT, 0) || e->width != 1 ? "no_place" : e->bytes[0] > 1 ? "out_of_range" : NULL;
+    if (e->kind == CONTENT_MIN_RANGE) return e->offset || e->width != 4 ? "no_place" : NULL;
+    if (e->kind == CONTENT_CHAIN) {
+        if (e->offset < 0 || e->offset % 4 || e->offset / 4 >= CHAIN_FIELD_COUNT || e->width != 4) return "no_place";
+        int value;
+        memcpy(&value, e->bytes, sizeof value);
+        return chainFieldInRange(e->offset / 4, value) ? NULL : "out_of_range";
+    }
     if (e->kind == CONTENT_WEAPON_TRAITS) return NULL;
     int broken = 0;
     for (size_t i = 0; e->kind <= CONTENT_RITUAL && i < sizeof RECORD_WORDS / sizeof RECORD_WORDS[0]; i++) {

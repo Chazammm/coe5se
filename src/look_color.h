@@ -142,9 +142,11 @@ typedef struct {
     void (*draw)(int index);
     int index;
 } LookFlyCall;
+static int chainFlyWeapon(int index, int weapon);
 static void lookFlyCall(void *arg) { ((LookFlyCall *)arg)->draw(((LookFlyCall *)arg)->index); }
 static void lookColorFlyDraw(int index, void (*draw)(int index)) {
     int weapon = index >= 0 && index < FLY_WEAPONS_MAX ? *(const int *)(GAME_PTR(RVA_FLY_WEAPONS) + (size_t)index * FLY_WEAPON_SIZE + FLY_WEAPON_WEAPON) : -1;
+    weapon = chainFlyWeapon(index, weapon);
     const LookColor *c = lookColorOf(weapon, 1);
     if (!c) {
         draw(index);

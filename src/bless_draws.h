@@ -379,8 +379,8 @@ static void installBlessRoutes(unsigned routes) {
             blessFoldHolder = blessAbilityHolder, blessFoldAmount = blessAbilityAmount;
             ok = featureOn(FEATURE_ITEM_SLOT_STATS) && installItemSlotStats();
             if (ok) openItemStatSitesToScripts();
-        } else if (r == BLESS_ROUTE_FLAG) ok = wrapInnermost(SITE_UNIT_RESISTANCES, (void *)blessResistancesHook, (void **)&nextBlessResistances);
-        else if (r == BLESS_ROUTE_MOVE) ok = wrapInnermost(SITE_UNIT_FLAGS, (void *)blessMovesHook, (void **)&nextBlessMoves);
+        } else if (r == BLESS_ROUTE_FLAG) ok = wrapInnermost(SITE_UNIT_TRAIT_FLAGS, (void *)blessResistancesHook, (void **)&nextBlessResistances);
+        else if (r == BLESS_ROUTE_MOVE) ok = wrapInnermost(SITE_UNIT_MOVE_FLAGS, (void *)blessMovesHook, (void **)&nextBlessMoves);
         else ok = wrapInnermost(SITE_WEAPON_HIT, (void *)blessHitHook, (void **)&nextBlessHit);
         blessRouteState[r] = ok ? 1 : -1;
         writeInstallLogFields("bless_route_installed", ok, 1, "route=%s", NAMES[r]);
@@ -394,7 +394,7 @@ static void blessPoolsInit(void) {
     writeResultLog(words == 5, "bless_pools_ready", "words=%d of 5", words);
 }
 
-// ---- Lua: coe5.bolsterBlessing --------------------------------------------------------------------------
+// ---- Lua: coe5.giveRandomBlessing --------------------------------------------------------------------------
 static int lBolsterBlessing(lua_State *L) {
     lua_Integer player = luaL_checkinteger(L, 1), show = luaL_checkinteger(L, 3);
     const char *reason = gameCallArgProblem('p', player);
@@ -411,7 +411,7 @@ static int lBolsterBlessing(lua_State *L) {
     }
     if (!reason && G32(RVA_ACTIVE_PLAYER) < 0) reason = "no_game";
     if (reason) {
-        refuseLuaCall(runningLuaMod(), "coe5.bolsterBlessing", reason, "player=%lld", (long long)player);
+        refuseLuaCall(runningLuaMod(), "coe5.giveRandomBlessing", reason, "player=%lld", (long long)player);
         return lua_pushnil(L), 1;
     }
     if (kind <= BLESS_KIND_DARK || kind >= BLESS_KIND_FIRST) runBlessDraw((int)player, kind, (int)show);

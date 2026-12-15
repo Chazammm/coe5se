@@ -272,6 +272,10 @@ static void *apiFrameVariable(CallSite site, const char *name) {
 
 // ---- The CoE5SE page ---------------------------------------------------------------------------
 
+#define PLUGIN_HELD_TIP_SIZE          400
+#define PLUGIN_NEWER_TIP(log)         "Not started: built for a newer CoE5SE. Update CoE5SE. See " log ". "
+#define PLUGIN_MISMATCH_TIP(log)      "Not started: plugin requested an invalid or mismatched game address. See " log ". "
+
 static int pluginRefusalText(const char *file, char *row, size_t rowSize, char *tip, size_t tipSize) {
     PluginRecord *r = NULL;
     for (int i = 0; i < pluginRecordCount && !r; i++)
@@ -300,10 +304,10 @@ static int pluginRefusalText(const char *file, char *row, size_t rowSize, char *
         snprintf(tip, tipSize, "Not started: it uses a game address CoE5SE has none for on this game version (%.150s). ", r->detail);
     } else if (!strcmp(r->reason, "newer_api_version") || !strcmp(r->reason, "newer_address_format")) {
         snprintf(row, rowSize, " (not started: needs a newer CoE5SE)");
-        snprintf(tip, tipSize, "Not started: built for a newer CoE5SE. Update CoE5SE. See coe5mod.log. ");
+        snprintf(tip, tipSize, PLUGIN_NEWER_TIP(LOG_SHOWN_PATH));
     } else {
         snprintf(row, rowSize, " (not started: incompatible plugin)");
-        snprintf(tip, tipSize, "Not started: plugin requested an invalid or mismatched game address. See coe5mod.log. ");
+        snprintf(tip, tipSize, PLUGIN_MISMATCH_TIP(LOG_SHOWN_PATH));
     }
     return 1;
 }

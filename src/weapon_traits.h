@@ -5,10 +5,12 @@
 
 #define WEAPON_TRAIT_WORD_SIZE 32
 
-enum { WEAPON_TRAIT_FLAG, WEAPON_TRAIT_MOVE, WEAPON_TRAIT_ABILITY, WEAPON_TRAIT_TAG };
-enum { WEAPON_RULE_ONLY, WEAPON_RULE_NOT, WEAPON_RULE_DOUBLE };
-static const char *const WEAPON_RULE_WORDS[] = {"onlyaffects", "doesntaffect", "doubledmgvs"};
-static const char *const WEAPON_RULE_TEXT[] = {"(only affects %s)", "(doesn't affect %s)", "(double damage vs %s)"};
+enum { WEAPON_TRAIT_FLAG, WEAPON_TRAIT_MOVE, WEAPON_TRAIT_ABILITY, WEAPON_TRAIT_TAG, WEAPON_TRAIT_STATE };
+enum { WEAPON_STATE_FULL_HP };
+enum { WEAPON_RULE_ONLY, WEAPON_RULE_NOT, WEAPON_RULE_DOUBLE, WEAPON_RULE_FROM, WEAPON_RULE_COUNT };
+static const char *const WEAPON_RULE_WORDS[WEAPON_RULE_COUNT] = {"onlyaffects", "doesntaffect", "doubledmgvs", "chainfrom"};
+static const char *const WEAPON_RULE_TEXT[WEAPON_RULE_COUNT] = {"(only affects %s)", "(doesn't affect %s)", "(double damage vs %s)",
+                                                                 "(chain only from %s)"};
 
 typedef struct {
     int weapon, rule, kind;
@@ -26,6 +28,7 @@ static struct {
 static unsigned long long (*weaponTraitUnitFlags)(int unit);
 static unsigned long long (*weaponTraitUnitMoves)(int unit);
 static int (*weaponTraitUnitAbility)(int unit, int ability);
+static int (*weaponTraitUnitMaxHp)(int unit);
 static void (*weaponTraitBattleLog)(int attacker, int target, const char *text);
 
 static int findWeaponTrait(const char *word, int *kind, unsigned long long *value) {
@@ -45,6 +48,11 @@ static int findWeaponTrait(const char *word, int *kind, unsigned long long *valu
             *value = GAME_MOVE_WORDS[i].mask;
             return 1;
         }
+    if (!strcmp(word, "fullhp")) {
+        *kind = WEAPON_TRAIT_STATE;
+        *value = WEAPON_STATE_FULL_HP;
+        return 1;
+    }
     for (size_t i = 0; i < sizeof RITUAL_EFFECT_NAMES / sizeof RITUAL_EFFECT_NAMES[0]; i++)
         for (const char *name = RITUAL_EFFECT_NAMES[i].name; name; name = strchr(name, '/') ? strchr(name, '/') + 1 : NULL) {
             size_t n = strcspn(name, "/");
@@ -61,6 +69,8 @@ static int unitHasWeaponTrait(int unit, const WeaponTraitRule *r) {
     if (r->kind == WEAPON_TRAIT_FLAG) return (weaponTraitUnitFlags(unit) & r->value) != 0;
     if (r->kind == WEAPON_TRAIT_MOVE) return (weaponTraitUnitMoves(unit) & r->value) == r->value;
     if (r->kind == WEAPON_TRAIT_TAG) return unitHasTag(unit, (int)r->value);
+    if (r->kind == WEAPON_TRAIT_STATE)
+        return weaponTraitUnitMaxHp && (short)G16(RVA_UNIT_HP + (size_t)unit * UNIT_SIZE) >= weaponTraitUnitMaxHp(unit);
     return weaponTraitUnitAbility(unit, (int)r->value) > 0;
 }
 
@@ -72,7 +82,7 @@ static int weaponTraitVerdict(int weapon, int target, const char **word) {
     const char *doubled = NULL;
     for (int i = 0; i < weaponTraits.count; i++) {
         const WeaponTraitRule *r = &weaponTraits.rules[i];
-        if (r->weapon != weapon) continue;
+        if (r->weapon != weapon || r->rule == WEAPON_RULE_FROM) continue;
         if (r->rule == WEAPON_RULE_ONLY) only = 1;
         if (r->rule == WEAPON_RULE_DOUBLE && doubled) continue;
         if (r->rule == WEAPON_RULE_ONLY && onlyMatched) continue;
@@ -84,6 +94,19 @@ static int weaponTraitVerdict(int weapon, int target, const char **word) {
     if (only && !onlyMatched) return 0;
     if (word) *word = doubled;
     return doubled ? 2 : 1;
+}
+
+static int weaponChainFromCounts(int weapon, int unit) {
+    int from = 0;
+    if (weapon < 0 || weapon >= weaponTraits.namedSize || !weaponTraits.named[weapon]) return 1;
+    int monster = unit >= 0 && unit < UNIT_TABLE_MAX && G16(RVA_UNIT_MONSTER + (size_t)unit * UNIT_SIZE) >= 0;
+    for (int i = 0; i < weaponTraits.count; i++) {
+        const WeaponTraitRule *r = &weaponTraits.rules[i];
+        if (r->weapon != weapon || r->rule != WEAPON_RULE_FROM) continue;
+        if (monster && unitHasWeaponTrait(unit, r)) return 1;
+        from = 1;
+    }
+    return !from;
 }
 
 static unsigned long long weaponHitFullValue, targetCheckFullValue;
@@ -185,10 +208,14 @@ static void doesntaffectLine(const char *args, int mod, int level) {
 static void doubledmgvsLine(const char *args, int mod, int level) {
     weaponTraitLine(WEAPON_RULE_DOUBLE, args, mod, level);
 }
+static void chainfromLine(const char *args, int mod, int level) {
+    weaponTraitLine(WEAPON_RULE_FROM, args, mod, level);
+}
 
 static int weaponTraitLineHook(const char *line, size_t len, int level) {
     if (level != 2 || len != sizeof "clearwspec" - 1 || strncmp(line, "clearwspec", len)) return 0;
     clearWeaponTraitRules(G32(RVA_WEAPON_CURRENT));
+    clearChainWords(G32(RVA_WEAPON_CURRENT));
     return 0;
 }
 
@@ -206,6 +233,7 @@ static unsigned long long gameUnitResistances(int unit) {
 static unsigned long long gameUnitMoveFlags(int unit) {
     return GAME_FN(unsigned long long (*)(int), RVA_UNIT_FLAGS)(unit);
 }
+static int gameTraitUnitMaxHp(int unit) { return GAME_FN(int (*)(int), RVA_UNIT_MAX_HP)(unit); }
 static int gameUnitAbility(int unit, int ability) {
     return GAME_FN(int (*)(int, int, int, char *, int, int *), RVA_UNIT_ABILITY_TOTAL)(unit, ability, 1, NULL, 0, NULL);
 }
@@ -245,11 +273,14 @@ static int targetUsefulHook(int unit, unsigned long long type, int weapon, unsig
 
 static void weaponTextHook(int weapon, unsigned long long dmg, int chained) {
     GAME_FN(WeaponTextFn, RVA_WEAPON_TEXT)(weapon, dmg, chained);
+    minRangeTextLine(weapon);
     beamWidthTextLine(weapon);
+    chainTextLine(weapon);
     if (weapon < 0 || weapon >= weaponTraits.namedSize || !weaponTraits.named[weapon]) return;
     char line[80];
+    int chains = chainOf(weapon);
     for (int i = 0; i < weaponTraits.count; i++)
-        if (weaponTraits.rules[i].weapon == weapon) {
+        if (weaponTraits.rules[i].weapon == weapon && (chains || weaponTraits.rules[i].rule != WEAPON_RULE_FROM)) {
             snprintf(line, sizeof line, WEAPON_RULE_TEXT[weaponTraits.rules[i].rule], weaponTraits.rules[i].word);
             textButton(0, line);
         }
@@ -475,11 +506,12 @@ static void weaponTraitsInit(void) {
     weaponTraitUnitFlags = gameUnitResistances;
     weaponTraitUnitMoves = gameUnitMoveFlags;
     weaponTraitUnitAbility = gameUnitAbility;
+    weaponTraitUnitMaxHp = gameTraitUnitMaxHp;
     weaponTraitBattleLog = gameBattleLog;
     int words = apiAddModCommand("onlyaffects", onlyaffectsLine) + apiAddModCommand("doesntaffect", doesntaffectLine) +
-                apiAddModCommand("doubledmgvs", doubledmgvsLine) + monsterTagsInit();
+                apiAddModCommand("doubledmgvs", doubledmgvsLine) + apiAddModCommand("chainfrom", chainfromLine) + monsterTagsInit();
     int hit = 0, calls = 0;
     if (checkGameFunction("weapon_hit_check", "part=prologue ") && checkGameFunction("weapon_hit_check", "part=multiply "))
         calls = installWeaponTraitHooks(&hit);
-    writeResultLog(words == 8 && hit && calls == 6, "weapon_trait_words_installed", "words=%d of 8 hit=%d calls=%d of 6", words, hit, calls);
+    writeResultLog(words == 9 && hit && calls == 6, "weapon_trait_words_installed", "words=%d of 9 hit=%d calls=%d of 6", words, hit, calls);
 }

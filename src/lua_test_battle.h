@@ -25,11 +25,15 @@ static void turnOffTestFieldFinal(void);
 static int testFieldFinalViewActive(void);
 static void turnOffTestFieldTraining(void);
 #ifndef __APPLE__
+static void beginTestFieldReport(void);
+static int finishTestFieldReport(lua_State *L);
 static int testFieldNameClose(void);
 static int restoreTestFieldLog(void);
 static int restoreTestFieldZoom(void);
 static void testFieldBattleCenterBegin(void);
 static void testFieldBattleCenterFinish(void);
+static void testFieldCombatZoomBegin(void);
+static void testFieldCombatZoomFinish(void);
 #endif
 static int installBattleMapHooks(void);
 #ifndef __APPLE__
@@ -964,14 +968,16 @@ static void fightTestFieldNow(void) {
     testField.fighting = 1;
 #ifndef __APPLE__
     testFieldBattleCenterBegin();
+    testFieldCombatZoomBegin();
 #endif
     enterTestFieldCode();
     GAME_FN(void (*)(int, int), RVA_FIGHT_THE_FIGHT)(testField.x, testField.y);
     leaveTestFieldCode();
-    testField.fighting = 0;
 #ifndef __APPLE__
+    testFieldCombatZoomFinish();
     testFieldBattleCenterFinish();
 #endif
+    testField.fighting = 0;
 }
 
 static void fireTestFieldNow(void) {
@@ -1016,6 +1022,9 @@ static int lFireTestField(lua_State *L) {
 }
 
 static int lFightTestField(lua_State *L) {
+#ifndef __APPLE__
+    int report = 0;
+#endif
     if (!testFieldCallIsEditor(L)) {
         if (!testFieldIsOpen(L, "coe5.fightTestField")) return 0;
         fightTestFieldNow();
@@ -1025,12 +1034,24 @@ static int lFightTestField(lua_State *L) {
         const char *reason = testFieldFightProblem(checkLuaScript(L), &teamA, &teamB);
         if (reason) return refuseTestFieldCall(L, "coe5.fightTestField", reason, 0, "team_a=%d team_b=%d field=unchanged", teamA, teamB);
         beginTestFieldFinal();
+#ifndef __APPLE__
+        if (lua_istable(L, 1)) {
+            lua_pushliteral(L, "report");
+            lua_rawget(L, 1);
+            report = lua_isboolean(L, -1) && lua_toboolean(L, -1);
+            lua_pop(L, 1);
+        }
+        if (report) beginTestFieldReport();
+#endif
         fightTestFieldNow();
         finishTestFieldFinal();
     }
     *(int *)GAME_PTR(RVA_BATTLE_DELAY) = TEST_BATTLE_DELAY;
     setTestFieldShowFlag(1);
     setTestFieldBattleOver(0);
+#ifndef __APPLE__
+    if (report) return finishTestFieldReport(L);
+#endif
     return 0;
 }
 

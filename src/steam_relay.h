@@ -1,6 +1,8 @@
 // @platform-split steam_relay: Windows only; the Mac game never loads Steam (its steamwrap_osx.so is x86_64 only)
 #pragma once
 
+#define STEAM_UNAVAILABLE_TEXT_FOR(log) "Steam relay unavailable.\nSee " log "."
+
 #ifdef __APPLE__
 static void steamRelayInit(void) { writeLog("steam_relay_unavailable", "reason=no_steam_library platform=mac"); }
 static void drawSteamCodeCursor(void) {}
@@ -18,7 +20,7 @@ static void drawSteamCodeCursor(void) {}
 #define STEAM_SERVER_STEAM             "Steam"
 #define STEAM_SERVER_NO_STEAM          "Steam not available.\nStart CoE5 through Steam to host over Steam."
 #define STEAM_OFFLINE_TEXT             "Steam is offline."
-#define STEAM_UNAVAILABLE_TEXT         "Steam relay unavailable.\nSee coe5mod.log."
+#define STEAM_UNAVAILABLE_TEXT         STEAM_UNAVAILABLE_TEXT_FOR(LOG_SHOWN_PATH)
 #define STEAM_SERVER_FAILED            "Steam game server failed"
 #define STEAM_JOIN_TITLE               "CoE5SE: Connect"
 #define STEAM_JOIN_TEXT                "IP address: the server's address and port.\nSteam code: the code on the server's screen."

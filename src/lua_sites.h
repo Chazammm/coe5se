@@ -137,7 +137,7 @@ static const LuaSite luaSites[] = {
     {"AI_GATHER_TROOPS",              SITE_AI_GATHER_TROOPS,              K_CALL,    "v:i"},
     {"AI_PICK_UP_LONER",              SITE_AI_PICK_UP_LONER,              K_CALL,    "i:ii"},
     {"AI_SPLIT_ARMY",                 SITE_AI_SPLIT_ARMY,                 K_CALL,    "v:ii"},
-    {"AI_MOVE_COMSTR",                SITE_AI_MOVE_COMSTR,                K_CALL,    "i:i"},
+    {"AI_MOVE_BATTLE_STRENGTH",                SITE_AI_MOVE_BATTLE_STRENGTH,                K_CALL,    "i:i"},
     {"AI_DANGEROUS_STEP",             SITE_AI_DANGEROUS_STEP,             K_CALL,    "i:iii"},
     {"AI_MAKE_GUARDS",                SITE_AI_MAKE_GUARDS,                K_CALL,    "v:iiii"},
     {"AI_RITUAL_TARGET",              SITE_AI_RITUAL_TARGET,              K_TARGET_SQUARE, "i:ii"},
@@ -151,7 +151,7 @@ static const LuaSite luaSites[] = {
     {"MAP_DRAW",                      SITE_MAP_DRAW,                      K_CALL,    "v:"},
     {"BATTLE_DRAW",                   SITE_BATTLE_DRAW,                   K_CALL,    "v:"},
     {"TOP_BAR_INCOME",                SITE_TOP_BAR_INCOME,                K_CALL,    "i:iii"},
-    {"SQUARE_PANEL_WRAP",             SITE_SQUARE_PANEL_WRAP,             K_CALL,    "i:iii"},
+    {"SQUARE_PANEL_LINE_BREAK",             SITE_SQUARE_PANEL_LINE_BREAK,             K_CALL,    "i:iii"},
     {"UNIT_ARMOR",                    SITE_UNIT_ARMOR,                    K_CALL,    "i:i"},
     {"UNIT_RETURNS",                  SITE_UNIT_RETURNS,                  K_CALL,    "i:i"},
     {"AI_COUNT_CITADELS",             SITE_AI_COUNT_CITADELS,             K_CALL,    "i:i"},
@@ -184,7 +184,7 @@ static const LuaSite luaSites[] = {
     {"FIGHT_THE_FIGHT",               SITE_FIGHT_THE_FIGHT,               K_OBSERVE, "i:ii"},
     {"BATTLE_ROUND",                  SITE_BATTLE_ROUND,                  K_OBSERVE, "x:"},
     {"DAMAGE_UNIT",                   SITE_DAMAGE_UNIT,                   K_OBSERVE, "x:ii"},
-    {"DOATTACK",                      SITE_DOATTACK,                      K_CALL,    "x:iii"},
+    {"BATTLE_ATTACK",                      SITE_BATTLE_ATTACK,                      K_CALL,    "x:iii"},
     {"BATTLE_SPELL_PICK",             SITE_BATTLE_SPELL_PICK,             K_CALL,    "i:ii"},
     {"WEAPON_HIT",                    SITE_WEAPON_HIT,                    K_CALL,    "i:iiiiii"},
     {"BATTLE_TARGET_CHECK",           SITE_BATTLE_TARGET_CHECK,           K_CALL,    "i:iiiii"},
@@ -229,12 +229,12 @@ static const LuaSite luaSites[] = {
     {"PLANE_RISE_TO_ELYSIUM",            SITE_PLANE_RISE_TO_ELYSIUM,            K_OBSERVE, "v:iiis"},
     {"ENLARGE_PLANE",                 SITE_ENLARGE_PLANE,                 K_OBSERVE, "v:iiiiii"},
     {"GEN_FLOOD_PLANE",               SITE_GEN_FLOOD_PLANE,               K_OBSERVE, "i:i"},
-    {"ADDPLANE",                      SITE_ADDPLANE,                      K_OBSERVE, "i:sii"},
+    {"PLACE_PLANE",                      SITE_PLACE_PLANE,                      K_OBSERVE, "i:sii"},
     {"LOAD_MAP_PLANE",                SITE_LOAD_MAP_PLANE,                K_OBSERVE, "i:ssi"},
     {"UNIT_ADD_XP",                   SITE_UNIT_ADD_XP,                   K_OBSERVE, "v:ii"},
-    {"USE_SPECIAL_SITE",              SITE_USE_SPECIAL_SITE,              K_OBSERVE, "x:iii"},
+    {"USE_SPECIAL_LOCATION",              SITE_USE_SPECIAL_LOCATION,              K_OBSERVE, "x:iii"},
     {"LONER_STEP",                    SITE_LONER_STEP,                    K_OBSERVE, "v:i"},
-    {"REMOVE_TEMP_MEN",               SITE_REMOVE_TEMP_MEN,               K_OBSERVE, "v:"},
+    {"BATTLE_REMOVE_TEMP_UNITS",               SITE_BATTLE_REMOVE_TEMP_UNITS,               K_OBSERVE, "v:"},
     {"MOVE_WANDERING_MONSTERS",       SITE_MOVE_WANDERING_MONSTERS,       K_OBSERVE, "x:"},
     {"MOVE_PLAYER_STUPIDS",           SITE_MOVE_PLAYER_STUPIDS,           K_OBSERVE, "x:"},
     {"OVERRUN_CHECK",                 SITE_OVERRUN_CHECK,                 K_OBSERVE, "i:iii"},
@@ -254,7 +254,7 @@ static const LuaSite luaSites[] = {
     {"REMOVE_ENCHANT",                SITE_REMOVE_ENCHANT,                K_OBSERVE, "i:iiii"},
     {"RITUAL_PAY_COSTS",              SITE_RITUAL_PAY_COSTS,              K_OBSERVE, "x:iiiii"},
     {"RITUAL_FAR_SUMMON_UNITS",       SITE_RITUAL_FAR_SUMMON_UNITS,       K_OBSERVE, "i:isiiii"},
-    {"PRIEST_FREESPAWN",              SITE_PRIEST_FREESPAWN,              K_OBSERVE, "v:i"},
+    {"VOICE_OF_EL_FREE_UNITS",              SITE_VOICE_OF_EL_FREE_UNITS,              K_OBSERVE, "v:i"},
     {"EVENT_KILL_SQUARE",             SITE_EVENT_KILL_SQUARE,             K_OBSERVE, "v:ii"},
     {"GIVE_ITEM_BY_NAME",             SITE_GIVE_ITEM_BY_NAME,             K_OBSERVE, "x:is"},
     {"TAKE_ITEM_BY_NAME",             SITE_TAKE_ITEM_BY_NAME,             K_OBSERVE, "x:is"},
@@ -290,7 +290,7 @@ static const LuaSite luaSites[] = {
     {"UNIT_CRUSH",                    SITE_UNIT_CRUSH,                    K_OBSERVE, "x:i"},
     {"REMOVE_BAD_FOLLOWERS",          SITE_REMOVE_BAD_FOLLOWERS,          K_OBSERVE, "v:"},
     {"OVERPOP_CULL",                  SITE_OVERPOP_CULL,                  K_OBSERVE, SITE_SIGNATURE("i:", "x:")},
-    {"MONKEY_CLOAK",                  SITE_MONKEY_CLOAK,                  K_OBSERVE, "v:i"},
+    {"MIRROR_CLOAKING",                  SITE_MIRROR_CLOAKING,                  K_OBSERVE, "v:i"},
     {"RECYCLE_UNITS",                 SITE_RECYCLE_UNITS,                 K_OBSERVE, SITE_SIGNATURE("i:", "x:")},
     {"RANDOM_TELEPORT",               SITE_RANDOM_TELEPORT,               K_OBSERVE, SITE_SIGNATURE("i:iii", "x:iii")},
     {"POP_HORRORS",                   SITE_POP_HORRORS,                   K_OBSERVE, "v:i"},
@@ -307,7 +307,7 @@ static const LuaSite luaSites[] = {
     {"SPY_CAUGHT",                    SITE_SPY_CAUGHT,                    K_OBSERVE, "x:"},
     {"TOGGLE_AUTO_RECRUIT",           SITE_TOGGLE_AUTO_RECRUIT,           K_OBSERVE, "i:iiii"},
     {"UNITS_TURN_TO_HADES",                SITE_UNITS_TURN_TO_HADES,                K_OBSERVE, "i:iisi"},
-    {"ALTER_TERRAIN_RECT",            SITE_ALTER_TERRAIN_RECT,            K_OBSERVE, "x:ii"},
+    {"VOID_SPREAD",            SITE_VOID_SPREAD,            K_OBSERVE, "x:ii"},
     {"RESPAWN_VOID",                  SITE_RESPAWN_VOID,                  K_OBSERVE, "v:"},
     {"BATTLE_SIEGE_UNIT",             SITE_BATTLE_SIEGE_UNIT,             K_OBSERVE, "x:i"},
     {"GATHER_SHIPS",                  SITE_GATHER_SHIPS,                  K_OBSERVE, "v:"},
@@ -316,8 +316,8 @@ static const LuaSite luaSites[] = {
     {"MOVE_GEMS",                     SITE_MOVE_GEMS,                     K_OBSERVE, "v:iiii"},
     {"TAINTED_RITUAL_EFFECT",         SITE_TAINTED_RITUAL_EFFECT,         K_OBSERVE, "v:ii"},
     {"LOCATION_SWAP",                 SITE_LOCATION_SWAP,                 K_OBSERVE, SITE_SIGNATURE("i:iiii", "x:iiii")},
-    {"APE_POSSESSION",                SITE_APE_POSSESSION,                K_OBSERVE, SITE_SIGNATURE("i:ii", "x:ii")},
-    {"RITUAL_ASK_HEMISPHERE",         SITE_RITUAL_ASK_HEMISPHERE,         K_OBSERVE, "i:"},
+    {"BHUTA_POSSESSION",                SITE_BHUTA_POSSESSION,                K_OBSERVE, SITE_SIGNATURE("i:ii", "x:ii")},
+    {"RITUAL_ASK_DIRECTION",         SITE_RITUAL_ASK_DIRECTION,         K_OBSERVE, "i:"},
     {"GET_TITHES",                    SITE_GET_TITHES,                    K_OBSERVE, "v:"},
     {"ELIMINATE_PLAYER",              SITE_ELIMINATE_PLAYER,              K_OBSERVE, "v:i"},
     {"FIND_START_SQUARE",             SITE_FIND_START_SQUARE,             K_OBSERVE, "x:i"},
@@ -374,11 +374,11 @@ static const LuaSite luaSites[] = {
     {"RANDOM_ITEM_PICK",              SITE_RANDOM_ITEM_PICK,              K_OBSERVE, "i:iiiii"},
     {"CREATE_RANDOM_MAP",             SITE_CREATE_RANDOM_MAP,             K_OBSERVE, "x:"},
     {"WORLD_PART_TERRAIN",            SITE_WORLD_PART_TERRAIN,            K_OBSERVE, "v:"},
-    {"MAPGEN_REMOVE_SMALL_ISLANDS",   SITE_MAPGEN_REMOVE_SMALL_ISLANDS,   K_OBSERVE, "v:"},
-    {"MAPGEN_RIVER_CROSSINGS",        SITE_MAPGEN_RIVER_CROSSINGS,        K_OBSERVE, SITE_SIGNATURE("i:", "x:")},
-    {"MAPGEN_ANCIENT_FOREST",         SITE_MAPGEN_ANCIENT_FOREST,         K_OBSERVE, SITE_SIGNATURE("i:", "x:")},
-    {"MAPGEN_CLEAR_AREA",             SITE_MAPGEN_CLEAR_AREA,             K_OBSERVE, "v:ii"},
-    {"MAPGEN_ADJUST_TEMPERATURE",     SITE_MAPGEN_ADJUST_TEMPERATURE,     K_OBSERVE, "v:"},
+    {"GEN_REMOVE_SMALL_ISLANDS",   SITE_GEN_REMOVE_SMALL_ISLANDS,   K_OBSERVE, "v:"},
+    {"GEN_RIVER_CROSSINGS",        SITE_GEN_RIVER_CROSSINGS,        K_OBSERVE, SITE_SIGNATURE("i:", "x:")},
+    {"GEN_ANCIENT_FOREST",         SITE_GEN_ANCIENT_FOREST,         K_OBSERVE, SITE_SIGNATURE("i:", "x:")},
+    {"GEN_CLEAR_AREA",             SITE_GEN_CLEAR_AREA,             K_OBSERVE, "v:ii"},
+    {"GEN_ADJUST_TEMPERATURE",     SITE_GEN_ADJUST_TEMPERATURE,     K_OBSERVE, "v:"},
     {"MARK_RIVER",                    SITE_MARK_RIVER,                    K_OBSERVE, "i:iiiiii"},
     {"GEN_DIAGONAL_FIX",              SITE_GEN_DIAGONAL_FIX,              K_OBSERVE, SITE_SIGNATURE("i:i", "x:i")},
     {"GEN_UPDATE_MOIST_WALLS",        SITE_GEN_UPDATE_MOIST_WALLS,        K_OBSERVE, "v:i"},
@@ -403,7 +403,7 @@ static const LuaSite luaSites[] = {
     {"SLAVE_HUNT_SCREEN",             SITE_SLAVE_HUNT_SCREEN,             K_OBSERVE, "x:"},
     {"UNIT_STATS_SCREEN",             SITE_UNIT_STATS_SCREEN,             K_OBSERVE, "x:i"},
     {"ITEM_INFO_SCREEN",              SITE_ITEM_INFO_SCREEN,              K_OBSERVE, "x:i"},
-    {"WEAPON_INFO_WINDOW",            SITE_WEAPON_INFO_WINDOW,            K_OBSERVE, "x:i"},
+    {"WEAPON_INFO_SCREEN",            SITE_WEAPON_INFO_SCREEN,            K_OBSERVE, "x:i"},
     {"PLANE_INFO_SCREEN",             SITE_PLANE_INFO_SCREEN,             K_OBSERVE, "v:i"},
     {"BATTLE_INTRO_SCREEN",           SITE_BATTLE_INTRO_SCREEN,           K_OBSERVE, "x:iiii"},
     {"COMMANDER_SET_DONE",            SITE_COMMANDER_SET_DONE,            K_OBSERVE, "x:"},
@@ -432,12 +432,12 @@ static const LuaSite luaSites[] = {
     {"COMMANDER_BATTLE_STRENGTH",     SITE_COMMANDER_BATTLE_STRENGTH,     K_CALL,    SITE_SIGNATURE("i:ii", "i:i")},
     {"PLAYER_ABILITY",                SITE_PLAYER_ABILITY,                K_CALL,    "i:iii"},
     {"UNIT_STATE_FLAGS",              SITE_UNIT_STATE_FLAGS,              K_CALL,    "u:i"},
-    {"ARMY_MOVE_FLAGS",               SITE_ARMY_MOVE_FLAGS,               K_CALL,    "u:i"},
+    {"COMMANDER_MOVE_FLAGS",               SITE_COMMANDER_MOVE_FLAGS,               K_CALL,    "u:i"},
     {"UNIT_PATH_LEVEL",               SITE_UNIT_PATH_LEVEL,               K_CALL,    "i:ii"},
     {"UNIT_VISIBLE_TO",               SITE_UNIT_VISIBLE_TO,               K_CALL,    "i:iiii"},
     {"RESOURCE_AVAILABLE",            SITE_RESOURCE_AVAILABLE,            K_CALL,    "i:iiii"},
-    {"UNIT_RESISTANCES",              SITE_UNIT_RESISTANCES,              K_CALL,    "u:i"},
-    {"UNIT_FLAGS",                    SITE_UNIT_FLAGS,                    K_CALL,    "u:i"},
+    {"UNIT_TRAIT_FLAGS",              SITE_UNIT_TRAIT_FLAGS,              K_CALL,    "u:i"},
+    {"UNIT_MOVE_FLAGS",                    SITE_UNIT_MOVE_FLAGS,                    K_CALL,    "u:i"},
     {"RITUAL_CAN_CAST",               SITE_RITUAL_CAN_CAST,               K_CALL,    "i:ii"},
     {"RITUAL_LOCATION_CHECK",         SITE_RITUAL_LOCATION_CHECK,         K_CALL,    "i:iiii"},
     {"CEREMONY_SCREEN_ROW",           SITE_CEREMONY_SCREEN_ROW,           K_CALL,    RITUAL_ROW_SIGNATURE},
@@ -455,7 +455,7 @@ static const LuaSite luaSites[] = {
     {"PLAYER_LIFEFORCE_INCOME",       SITE_PLAYER_LIFEFORCE_INCOME,       K_OBSERVE, "i:ii"},
     {"PLAYER_GEM_INCOME",             SITE_PLAYER_GEM_INCOME,             K_OBSERVE, "i:ii"},
     {"TRADE_INCOME_APPLY",            SITE_TRADE_INCOME_APPLY,            K_OBSERVE, "v:i"},
-    {"UNIT_DAMAGE_BONUS",             SITE_UNIT_DAMAGE_BONUS,             K_CALL,    "i:i"},
+    {"UNIT_STRENGTH_BONUS",             SITE_UNIT_STRENGTH_BONUS,             K_CALL,    "i:i"},
     {"UNIT_MORALE",                   SITE_UNIT_MORALE,                   K_CALL,    "i:i"},
     {"UNIT_MR",                       SITE_UNIT_MR,                       K_CALL,    "i:i"},
     {"UNIT_BATTLE_RANK",              SITE_UNIT_BATTLE_RANK,              K_CALL,    "i:i"},
@@ -470,6 +470,7 @@ static const LuaSite luaSites[] = {
     {"UNIT_HEAL_RATE",                SITE_UNIT_HEAL_RATE,                K_CALL,    "i:i"},
     {"ATTACK_INIT",                   SITE_ATTACK_INIT,                   K_CALL,    "i:iiii"},
     {"RITUAL_COST_PERCENT",           SITE_RITUAL_COST_PERCENT,           K_OBSERVE, "i:ii"},
+    {"SQUARE_MOVE_COST",              SITE_SQUARE_MOVE_COST,              K_CALL,    "i:iiii"},
 };
 
 static int isIncomeSite(CallSite site) { return site >= SITE_PLAYER_GOLD_INCOME && site <= SITE_TRADE_INCOME_APPLY; }
@@ -477,14 +478,15 @@ static int isIncomeSite(CallSite site) { return site >= SITE_PLAYER_GOLD_INCOME 
 static int luaSiteGuardsReentry(CallSite site) {
     switch (site) {
     case SITE_UNIT_BATTLE_STRENGTH: case SITE_SQUARE_BATTLE_STRENGTH: case SITE_COMMANDER_BATTLE_STRENGTH: case SITE_PLAYER_ABILITY:
-    case SITE_UNIT_STATE_FLAGS: case SITE_ARMY_MOVE_FLAGS: case SITE_UNIT_PATH_LEVEL: case SITE_UNIT_VISIBLE_TO:
-    case SITE_RESOURCE_AVAILABLE: case SITE_UNIT_RESISTANCES: case SITE_UNIT_FLAGS:
+    case SITE_UNIT_STATE_FLAGS: case SITE_COMMANDER_MOVE_FLAGS: case SITE_UNIT_PATH_LEVEL: case SITE_UNIT_VISIBLE_TO:
+    case SITE_RESOURCE_AVAILABLE: case SITE_UNIT_TRAIT_FLAGS: case SITE_UNIT_MOVE_FLAGS:
     case SITE_UNIT_ARMOR: case SITE_UNIT_RETURNS: case SITE_AI_COUNT_CITADELS: case SITE_MOVE_INDEPENDENT_ARMY:
     case SITE_SQUARE_CITADEL: case SITE_SQUARE_FORT_PARTS: case SITE_SQUARE_WATERLIKE: case SITE_SQUARE_OPEN_LAND:
     case SITE_SQUARE_LIBRARY_LEVEL:
     case SITE_RITUAL_CAN_CAST: case SITE_RITUAL_LOCATION_CHECK:
     case SITE_RITUAL_COST_PERCENT:
-    case SITE_UNIT_DAMAGE_BONUS: case SITE_UNIT_MORALE: case SITE_UNIT_MR: case SITE_UNIT_BATTLE_RANK: case SITE_UNIT_MAX_HP:
+    case SITE_SQUARE_MOVE_COST:
+    case SITE_UNIT_STRENGTH_BONUS: case SITE_UNIT_MORALE: case SITE_UNIT_MR: case SITE_UNIT_BATTLE_RANK: case SITE_UNIT_MAX_HP:
     case SITE_UNIT_PATH_BONUS: case SITE_UNIT_BLINDNESS: case SITE_UNIT_INCAPACITATED: case SITE_UNIT_FIRE_RESISTANCE: return 1;
     case SITE_UNIT_BANISHABLE: return 1;
     case SITE_IMMORTAL_REFORM: return 1;
@@ -579,12 +581,12 @@ static const ObservedSiteKinds OBSERVED_SITE_KINDS[] = {
     {SITE_PLANE_RISE_TO_ELYSIUM, "l---", '-'},
     {SITE_ENLARGE_PLANE, "lkkkkk", '-'},
     {SITE_GEN_FLOOD_PLANE, "l", '-'},
-    {SITE_ADDPLANE, "kkk", 'k'},
+    {SITE_PLACE_PLANE, "kkk", 'k'},
     {SITE_LOAD_MAP_PLANE, "kkl", '-'},
     {SITE_UNIT_ADD_XP, "u-", '-'},
-    {SITE_USE_SPECIAL_SITE, "xyc", '-'},
+    {SITE_USE_SPECIAL_LOCATION, "xyc", '-'},
     {SITE_LONER_STEP, "u", '-'},
-    {SITE_REMOVE_TEMP_MEN, "", '-'},
+    {SITE_BATTLE_REMOVE_TEMP_UNITS, "", '-'},
     {SITE_MOVE_WANDERING_MONSTERS, "", '-'},
     {SITE_MOVE_PLAYER_STUPIDS, "", '-'},
     {SITE_OVERRUN_CHECK, "pxy", 'k'},
@@ -605,7 +607,7 @@ static const ObservedSiteKinds OBSERVED_SITE_KINDS[] = {
     {SITE_RITUAL_PAY_COSTS, "pcr--", '-'},
     {SITE_RITUAL_COST_PERCENT, "cr", 'n'},
     {SITE_RITUAL_FAR_SUMMON_UNITS, "uk-pxy", 'u'},
-    {SITE_PRIEST_FREESPAWN, "p", '-'},
+    {SITE_VOICE_OF_EL_FREE_UNITS, "p", '-'},
     {SITE_EVENT_KILL_SQUARE, "xy", '-'},
     {SITE_GIVE_ITEM_BY_NAME, "u-", '-'},
     {SITE_TAKE_ITEM_BY_NAME, "u-", '-'},
@@ -641,7 +643,7 @@ static const ObservedSiteKinds OBSERVED_SITE_KINDS[] = {
     {SITE_UNIT_CRUSH, "u", '-'},
     {SITE_REMOVE_BAD_FOLLOWERS, "", '-'},
     {SITE_OVERPOP_CULL, "", 'k'},
-    {SITE_MONKEY_CLOAK, "p", '-'},
+    {SITE_MIRROR_CLOAKING, "p", '-'},
     {SITE_RECYCLE_UNITS, "", 'k'},
     {SITE_RANDOM_TELEPORT, "ukk", 'k'},
     {SITE_POP_HORRORS, "-", '-'},
@@ -658,7 +660,7 @@ static const ObservedSiteKinds OBSERVED_SITE_KINDS[] = {
     {SITE_SPY_CAUGHT, "", '-'},
     {SITE_TOGGLE_AUTO_RECRUIT, "pxym", 'k'},
     {SITE_UNITS_TURN_TO_HADES, "xy-p", 'k'},
-    {SITE_ALTER_TERRAIN_RECT, "xy", '-'},
+    {SITE_VOID_SPREAD, "xy", '-'},
     {SITE_RESPAWN_VOID, "", '-'},
     {SITE_BATTLE_SIEGE_UNIT, "u", '-'},
     {SITE_GATHER_SHIPS, "", '-'},
@@ -667,8 +669,8 @@ static const ObservedSiteKinds OBSERVED_SITE_KINDS[] = {
     {SITE_MOVE_GEMS, "xyxy", '-'},
     {SITE_TAINTED_RITUAL_EFFECT, "cr", '-'},
     {SITE_LOCATION_SWAP, "xyxy", 'k'},
-    {SITE_APE_POSSESSION, "ck", 'k'},
-    {SITE_RITUAL_ASK_HEMISPHERE, "", 'k'},
+    {SITE_BHUTA_POSSESSION, "ck", 'k'},
+    {SITE_RITUAL_ASK_DIRECTION, "", 'k'},
     {SITE_GET_TITHES, "", '-'},
     {SITE_ELIMINATE_PLAYER, "p", '-'},
     {SITE_FIND_START_SQUARE, "p", '-'},
@@ -725,11 +727,11 @@ static const ObservedSiteKinds OBSERVED_SITE_KINDS[] = {
     {SITE_RANDOM_ITEM_PICK, "uk-kk", 'k'},
     {SITE_CREATE_RANDOM_MAP, "", '-'},
     {SITE_WORLD_PART_TERRAIN, "", '-'},
-    {SITE_MAPGEN_REMOVE_SMALL_ISLANDS, "", '-'},
-    {SITE_MAPGEN_RIVER_CROSSINGS, "", 'k'},
-    {SITE_MAPGEN_ANCIENT_FOREST, "", 'k'},
-    {SITE_MAPGEN_CLEAR_AREA, "xy", '-'},
-    {SITE_MAPGEN_ADJUST_TEMPERATURE, "", '-'},
+    {SITE_GEN_REMOVE_SMALL_ISLANDS, "", '-'},
+    {SITE_GEN_RIVER_CROSSINGS, "", 'k'},
+    {SITE_GEN_ANCIENT_FOREST, "", 'k'},
+    {SITE_GEN_CLEAR_AREA, "xy", '-'},
+    {SITE_GEN_ADJUST_TEMPERATURE, "", '-'},
     {SITE_MARK_RIVER, "xyxykk", 'k'},
     {SITE_GEN_DIAGONAL_FIX, "l", 'k'},
     {SITE_GEN_UPDATE_MOIST_WALLS, "l", '-'},
@@ -754,7 +756,7 @@ static const ObservedSiteKinds OBSERVED_SITE_KINDS[] = {
     {SITE_SLAVE_HUNT_SCREEN, "", '-'},
     {SITE_UNIT_STATS_SCREEN, "u", '-'},
     {SITE_ITEM_INFO_SCREEN, "T", '-'},
-    {SITE_WEAPON_INFO_WINDOW, "w", '-'},
+    {SITE_WEAPON_INFO_SCREEN, "w", '-'},
     {SITE_PLANE_INFO_SCREEN, "l", '-'},
     {SITE_BATTLE_INTRO_SCREEN, "ppxy", '-'},
     {SITE_COMMANDER_SET_DONE, "", '-'},
@@ -958,9 +960,9 @@ static void readNextArgs(lua_State *L, const LuaSite *ls, LuaArgs *a) {
 
 static int luaSiteIsUnitStat(CallSite site) {
     switch (site) {
-    case SITE_UNIT_DAMAGE_BONUS: case SITE_UNIT_MORALE: case SITE_UNIT_MR: case SITE_UNIT_BATTLE_RANK: case SITE_UNIT_MAX_HP:
+    case SITE_UNIT_STRENGTH_BONUS: case SITE_UNIT_MORALE: case SITE_UNIT_MR: case SITE_UNIT_BATTLE_RANK: case SITE_UNIT_MAX_HP:
     case SITE_UNIT_PATH_BONUS: case SITE_UNIT_BLINDNESS: case SITE_UNIT_INCAPACITATED: case SITE_UNIT_FIRE_RESISTANCE:
-    case SITE_DOATTACK: case SITE_BATTLE_ADVANCE_UNIT: case SITE_UNIT_BANISHABLE: case SITE_BANISH_DESTINATION:
+    case SITE_BATTLE_ATTACK: case SITE_BATTLE_ADVANCE_UNIT: case SITE_UNIT_BANISHABLE: case SITE_BANISH_DESTINATION:
     case SITE_UNIT_HEAL_RATE: case SITE_ATTACK_INIT: return 1;
     default: return 0;
     }
@@ -1020,7 +1022,7 @@ static void checkNextArgs(const LuaSite *ls, LuaArgs *a, const LuaArgs *orig, co
         static const KeptArg CAUSE[3] = {{"unit", "unit_changed"}, {"weapon", "weapon_changed"}, {"attacker", "attacker_changed"}};
         static const KeptArg INIT[3] = {{"unit", "unit_changed"}, {"slot", "slot_changed"}, {"weapon", "weapon_changed"}};
         const KeptArg *kept = ls->site == SITE_MOVE_INDEPENDENT_ARMY ? ARMY : ls->site == SITE_AI_COUNT_CITADELS ? PLAYER
-                            : ls->site == SITE_DOATTACK ? ATTACK : ls->site == SITE_UNIT_PATH_BONUS ? PATH
+                            : ls->site == SITE_BATTLE_ATTACK ? ATTACK : ls->site == SITE_UNIT_PATH_BONUS ? PATH
                             : ls->site == SITE_BATTLE_ADVANCE_UNIT ? ADVANCE
                             : ls->site == SITE_UNIT_BANISHABLE || ls->site == SITE_BANISH_DESTINATION ? CAUSE
                             : ls->site == SITE_ATTACK_INIT ? INIT : UNIT;
@@ -1077,7 +1079,7 @@ static void checkNextArgs(const LuaSite *ls, LuaArgs *a, const LuaArgs *orig, co
         return;
     }
     if (ls->site == SITE_AI_GATHER_TROOPS || ls->site == SITE_AI_PICK_UP_LONER || ls->site == SITE_AI_SPLIT_ARMY ||
-        ls->site == SITE_AI_MOVE_COMSTR) {
+        ls->site == SITE_AI_MOVE_BATTLE_STRENGTH) {
         if ((int)a->a[0] != (int)orig->a[0])
             refuseLuaCall(mod, ls->name, "commander_changed", "commander=%d own=%d", (int)a->a[0], (int)orig->a[0]);
         a->a[0] = orig->a[0];
@@ -1134,11 +1136,15 @@ static void checkNextArgs(const LuaSite *ls, LuaArgs *a, const LuaArgs *orig, co
     } else if (ls->site == SITE_PLAYER_ABILITY) {
         checks[n++] = (NextArgCheck){0, "player", 0, playerSlotCount() - 1};
 
-    } else if (ls->site == SITE_UNIT_STATE_FLAGS || ls->site == SITE_UNIT_PATH_LEVEL || ls->site == SITE_UNIT_RESISTANCES ||
-               ls->site == SITE_UNIT_FLAGS) {
+    } else if (ls->site == SITE_UNIT_STATE_FLAGS || ls->site == SITE_UNIT_PATH_LEVEL || ls->site == SITE_UNIT_TRAIT_FLAGS ||
+               ls->site == SITE_UNIT_MOVE_FLAGS) {
         checks[n++] = (NextArgCheck){0, "unit", 0, UNIT_TABLE_MAX - 1};
-    } else if (ls->site == SITE_ARMY_MOVE_FLAGS) {
+    } else if (ls->site == SITE_COMMANDER_MOVE_FLAGS) {
         checks[n++] = (NextArgCheck){0, "commander", 0, COMMANDER_TABLE_MAX - 1};
+    } else if (ls->site == SITE_SQUARE_MOVE_COST) {
+        checks[n++] = (NextArgCheck){0, "commander", 0, COMMANDER_TABLE_MAX - 1};
+        checks[n++] = (NextArgCheck){1, "x", 0, MAP_COLUMNS_MAX - 1};
+        checks[n++] = (NextArgCheck){2, "y", 0, MAP_COLUMN_SQUARES - 1};
     } else if (ls->site == SITE_UNIT_VISIBLE_TO) {
         checks[n++] = (NextArgCheck){0, "player", 0, playerSlotCount() - 1};
         checks[n++] = (NextArgCheck){1, "unit", 0, UNIT_TABLE_MAX - 1};
@@ -1569,7 +1575,7 @@ static u64 runLuaWrap(LuaWrap *w, const LuaArgs *a) {
         }
         else if (ls->site == SITE_UNIT_BANISHABLE || ls->site == SITE_UNIT_HEAL_RATE) result = takeZeroToTwo(s->L, ls, a, &f, s->mod, &vetoNext);
         else if (ls->kind == K_TEST) result = takeTest(s->L, ls, &f, s->mod, &vetoNext);
-        else if (ls->site == SITE_AI_MOVE_COMSTR) result = takeComstr(s->L, ls, a, &f, s->mod, &vetoNext);
+        else if (ls->site == SITE_AI_MOVE_BATTLE_STRENGTH) result = takeComstr(s->L, ls, a, &f, s->mod, &vetoNext);
         else if (ls->site == SITE_BATTLE_SPELL_PICK) result = takeSpellPick(s->L, ls, a, &f, s->mod, &vetoNext);
         else if (ls->kind == K_SEAL_EVENT) result = f.nextCalled ? f.result : 0;
         else if (ls->site == SITE_UNIT_RETURNS && lua_isboolean(s->L, -1)) result = (u64)lua_toboolean(s->L, -1);
@@ -1810,6 +1816,27 @@ static const struct { const char *name, *now; } LUA_SITE_FIRST_NAMES[] = {
     {"KILL_TERRAIN_UNITS", "BATTLE_REMOVE_TERRAIN_UNITS"},
     {"KILL_SUNKEN_SHIPS", "BATTLE_REMOVE_SUNKEN_SHIPS"},
     {"CHANGE_LOYALTY", "UNITS_TURN_TO_HADES"},
+    {"UNIT_DAMAGE_BONUS", "UNIT_STRENGTH_BONUS"},
+    {"UNIT_FLAGS", "UNIT_MOVE_FLAGS"},
+    {"UNIT_RESISTANCES", "UNIT_TRAIT_FLAGS"},
+    {"MONKEY_CLOAK", "MIRROR_CLOAKING"},
+    {"APE_POSSESSION", "BHUTA_POSSESSION"},
+    {"AI_MOVE_COMSTR", "AI_MOVE_BATTLE_STRENGTH"},
+    {"DOATTACK", "BATTLE_ATTACK"},
+    {"ADDPLANE", "PLACE_PLANE"},
+    {"SQUARE_PANEL_WRAP", "SQUARE_PANEL_LINE_BREAK"},
+    {"REMOVE_TEMP_MEN", "BATTLE_REMOVE_TEMP_UNITS"},
+    {"USE_SPECIAL_SITE", "USE_SPECIAL_LOCATION"},
+    {"PRIEST_FREESPAWN", "VOICE_OF_EL_FREE_UNITS"},
+    {"ARMY_MOVE_FLAGS", "COMMANDER_MOVE_FLAGS"},
+    {"WEAPON_INFO_WINDOW", "WEAPON_INFO_SCREEN"},
+    {"MAPGEN_REMOVE_SMALL_ISLANDS", "GEN_REMOVE_SMALL_ISLANDS"},
+    {"MAPGEN_RIVER_CROSSINGS", "GEN_RIVER_CROSSINGS"},
+    {"MAPGEN_ANCIENT_FOREST", "GEN_ANCIENT_FOREST"},
+    {"MAPGEN_CLEAR_AREA", "GEN_CLEAR_AREA"},
+    {"MAPGEN_ADJUST_TEMPERATURE", "GEN_ADJUST_TEMPERATURE"},
+    {"ALTER_TERRAIN_RECT", "VOID_SPREAD"},
+    {"RITUAL_ASK_HEMISPHERE", "RITUAL_ASK_DIRECTION"},
 };
 
 static const LuaSite *luaSiteOfName(const char *name) {

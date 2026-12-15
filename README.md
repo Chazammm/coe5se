@@ -8,7 +8,7 @@ The OpenSSF Scorecard rates this repo's security practices from 0 to 10. A score
 
 CoE5SE is the script extender for Conquest of Elysium 5. It raises the game's limits, and lets modders call other aspects of the game never before possible. Custom Planes? Smarter AI? New and unique UI? All are possible with CoE5SE. Built for Windows and Mac.
 
-This repository contains CoE5SE's full source, and until it's on other platforms (goal is nexus) you can verify its safety with the tools included. See [Verify This Build](#verify-this-build).
+This repository contains CoE5SE's full source, and you can verify every release build with the tools included. See [Verify This Build](#verify-this-build).
 
 ## Downloads
 
@@ -18,23 +18,74 @@ This repository contains CoE5SE's full source, and until it's on other platforms
 
 ## Install
 
-For best results, if you download from here, please be sure to disable the one from Nexus, and vice versa.
+<!-- BEGIN:INSTALL -->
+Only keep one copy of CoE5SE installed at a time. If you switch install methods (for example, between Vortex and a manual install), remove or disable the other copy first.
 
-Run the command that matches your OS. The scripts are in the [CoE5SE Installer](https://github.com/musical-pianist/coe5se-installer) repo.
+Run the command for your OS. The scripts are in the [CoE5SE Installer](https://github.com/musical-pianist/coe5se-installer) repo.
 
-Windows:
+Windows (PowerShell):
 
 ```
 irm https://raw.githubusercontent.com/musical-pianist/coe5se-installer/main/install.ps1 | iex
 ```
 
-Mac:
+Mac (Terminal):
 
 ```
 curl -fsSL https://raw.githubusercontent.com/musical-pianist/coe5se-installer/main/install.sh | bash
 ```
 
-Or install by hand: download a release zip from https://github.com/musical-pianist/coe5se/releases and read how-to-install.html inside it.
+<details>
+<summary>Vortex (from Nexus Mods)</summary>
+
+1. Install the [CoE5SE Vortex extension](https://www.nexusmods.com/site/mods/2546) (or in Vortex, open **Games**, search for Conquest of Elysium 5, click **Manual add**, then **Download** and let Vortex restart).
+1. Click **Download and install** when Vortex asks to install CoE5SE (or click **Mod manager download** on CoE5SE and deploy).
+
+   ![](https://staticdelivery.nexusmods.com/mods/10486/images/1/1-1794544392-1658747828.gif)
+
+1. Start Conquest of Elysium 5. The first time, CoE5SE turns itself on automatically.
+1. Check it worked: you should see CoE5SE (with its version number) in gold at the bottom-left of the title screen and **Mod Settings** on the main menu. If not, enable CoE5SE on the Mods screen, click Exit, and restart.
+
+</details>
+
+<details>
+<summary>Manual: Windows</summary>
+
+1. Unzip CoE5SE and copy its CoE5SE folder into your mods directory (%APPDATA%\\coe5\\mods\\, paste that path into File Explorer's address bar, or open it in-game via **Mods** -> **Open Mods Directory**).
+1. Open the game folder (Steam: right-click Conquest of Elysium 5 -> **Manage** -> **Browse local files**).
+1. Copy glu32.dll from the unzipped CoE5SE folder into the game folder, next to CoE5.exe.
+
+   ![](https://staticdelivery.nexusmods.com/mods/10486/images/1/1-1797226150-750603205.gif)
+
+1. Start Conquest of Elysium 5. The first time, CoE5SE turns itself on and shows the enabled notice:
+
+   ![](https://staticdelivery.nexusmods.com/mods/10486/images/1/1-1797226177-438923740.png)
+
+1. Check it worked: you should see CoE5SE (with its version number) in gold at the bottom-left of the title screen and **Mod Settings** on the main menu. If not, enable CoE5SE on the Mods screen, click Exit, and restart.
+
+</details>
+
+<details>
+<summary>Manual: Mac</summary>
+
+1. Unzip CoE5SE and copy its CoE5SE folder into your mods directory (\~/.coe5/mods/, Finder: **Go** -> **Go to Folder**, or open it in-game via **Mods** -> **Open Mods Directory**).
+1. Open the game folder (Steam: right-click Conquest of Elysium 5 -> **Manage** -> **Browse local files**).
+1. Hold **Option** and drag coe5se.dylib from the unzipped CoE5SE folder into the game folder, next to coe5_mac (holding Option copies it instead of moving it).
+
+   ![](https://staticdelivery.nexusmods.com/mods/10486/images/1/1-1797226168-551374379.gif)
+
+1. In Steam, click the gear on Conquest of Elysium 5 -> **Properties** -> **General** -> **Launch Options**, and paste:
+
+   ```
+   /usr/bin/env DYLD_INSERT_LIBRARIES=coe5se.dylib %command%
+   ```
+
+   ![](https://staticdelivery.nexusmods.com/mods/10486/images/1/1-1792611739-990505162.gif)
+
+1. Start Conquest of Elysium 5. Check it worked: you should see CoE5SE (with its version number) in gold at the bottom-left of the title screen and **Mod Settings** on the main menu. If not, enable CoE5SE on the Mods screen, click Exit, and restart.
+
+</details>
+<!-- END:INSTALL -->
 
 ## CoE5SE Features
 
@@ -101,7 +152,26 @@ Every command, with examples, is in the [CoE5SE docs](https://musical-pianist.gi
 
 ## Uninstall
 
-Disable CoE5SE on the Mods screen. To remove it, delete glu32.dll or coe5se.dylib from the game folder and the CoE5SE folder from your mods folder.
+<!-- BEGIN:UNINSTALL -->
+Disable CoE5SE on the Mods screen. To remove it completely:
+
+- **Windows:** delete glu32.dll from the game folder, and delete CoE5SE from %APPDATA%\\coe5\\mods\\.
+- **Mac:** clear Conquest of Elysium 5's **Launch Options** in Steam first, then delete coe5se.dylib from the game folder and CoE5SE from \~/.coe5/mods/. If Launch Options still points to coe5se.dylib after you delete it, the game will not start.
+<!-- END:UNINSTALL -->
+
+<a id="multiplayer"></a>
+
+## Multiplayer (LAN and Steam)
+
+<!-- BEGIN:MULTIPLAYER -->
+- **Same CoE5SE version required:** Every player must run the exact same CoE5SE version (check the gold CoE5SE line on the title screen). Mismatches fail on turn 1 with "CoE5SE: Incompatible versions".
+- **Same content mods required:** Every player needs matching gameplay files for content mods (.c5m, .c5se, and .lua). Gameplay differences fail with "CoE5SE: Mod files differ".
+- **Personal mods can differ:** Visual and control mods marked as personal (such as Jazzy Hotkeys and Jazzy UI Tweaks) apply per player and do not need to match.
+- **Single-player-only mods:** Mods marked nomultiplayer (such as Jazzy Game Presets, Jazzy Restart, and Jazzy AI Observer) are turned off automatically in network games.
+- **Hosting and joining with Steam codes (Windows only, no port forwarding):** Launch CoE5 through Steam. The host clicks **Start Game Server**, picks **Steam**, and clicks **Reveal** or **Copy** to share the code. Joiners click **Connect to a Game Server**, choose **Steam code**, and paste it.
+- **Mac and cross-platform LAN:** Steam codes are Windows only. Mac players host and join by **IP address** (if a Mac player is joining a Windows host, the host picks **LAN**).
+- **Official Illwinter servers:** Blocked while CoE5SE is active.
+<!-- END:MULTIPLAYER -->
 
 ## Safety
 
@@ -109,8 +179,8 @@ Let me start with a cop out. All other script extenders I can find didn't have g
 
 As of right now, here are the measures applied:
 
-- This script extender only supports Lua. I tried very hard to make it so exploits cannot happen by other mods, including reading Factorio white papers (my extender is inspired by their architecture). Each mod's script runs in its own sandbox, without Lua's io, os, package and debug libraries. A script reads Lua files only from its own mod folder and writes only to its own data folder. CoE5SE refuses every other mod's DLL, and no script runs in network games.
-- CoE5SE has no network access and no registry access. The only program it ever starts is the game itself, when it restarts CoE5 for you.
+- This script extender only supports Lua. I tried very hard to make it so exploits cannot happen by other mods, including reading Factorio white papers (my extender is inspired by their architecture). Each mod's script runs in its own sandbox, without Lua's io, os, package and debug libraries. A script reads Lua files only from its own mod folder and writes only to its own data folder. CoE5SE refuses every other mod's DLL; see [Multiplayer](#multiplayer) for network rules.
+- CoE5SE has no direct network access and no registry access. Windows Steam-code LAN uses the game's built-in Steam connection (see [SECURITY.md](SECURITY.md)). The only program CoE5SE ever starts is the game itself, when it restarts CoE5 for you.
 - On a game build it doesn't know, CoE5SE asks before it runs, with No as the default. It checks the game's code before changing it and skips any spot that doesn't match.
 - With CoE5SE disabled on the Mods screen, the game runs unmodified.
 
@@ -130,9 +200,35 @@ You can also rebuild them yourself with windows-verify.cmd or mac-verify.command
 
 CoE5SE rewrites the game's code while it runs. That is how it does what a .c5m can't, and how it can crash, ruin saves, or just cause you a generally unpleasant time. A game update can break it, and every mod on it, until I update it. Also just... many games with mod support period are vulnerable. There is no warranty. I will not help recover save files.
 
-## Reporting a Problem
+<a id="troubleshooting"></a>
 
-Open an [issue](https://github.com/musical-pianist/coe5se/issues) with what happened and the enabled mods, and we might progress to looking at logs (`coe5mod.log` in the game folder) if the issue isn't obvious. For a problem in a mod's script, turn on "Enable copious logs" on CoE5SE's Mod Settings page first.
+## Troubleshooting and Logs
+
+<!-- BEGIN:TROUBLESHOOTING -->
+**How to tell CoE5SE is actually loaded:** Look for the gold CoE5SE version line at the bottom-left of the title screen and the **Mod Settings** button on the main menu. Seeing the CoE5SE banner at the top-right only means the mod is enabled; it does not prove the DLL or dylib loaded.
+
+**Quick checks:**
+
+- **No Mod Settings button on Windows:** Make sure glu32.dll is inside the game folder next to CoE5.exe, not only inside the mods directory. If your installer could not copy glu32.dll into the game folder, or you moved the game, you can copy glu32.dll straight from %APPDATA%\\coe5\\mods\\CoE5SE\\ into the game folder.
+- **No Mod Settings button on Mac:** Make sure coe5se.dylib is next to coe5_mac and Steam Launch Options has the exact /usr/bin/env DYLD_INSERT_LIBRARIES=coe5se.dylib %command% line. If your installer could not copy coe5se.dylib into the game folder, or you moved the game, you can copy coe5se.dylib straight from \~/.coe5/mods/CoE5SE/ into the game folder.
+- **Game will not start on Mac after uninstalling:** Clear Launch Options in Steam.
+- **Steam code unavailable:** Make sure you started CoE5 through Steam on Windows (Steam codes are Windows only; Mac connects by IP).
+
+**Where to find your log:**
+
+- **Windows:** \<game folder>\\coe5se_logs\\coe5mod.log (Steam default: ...\\steamapps\\common\\ConquestOfElysium5\\coe5se_logs\\coe5mod.log)
+- **Mac:** \<game folder>/coe5se_logs/coe5mod.log (Steam default: \~/Library/Application Support/Steam/steamapps/common/ConquestOfElysium5/coe5se_logs/coe5mod.log)
+- Older runs rotate to coe5mod.1.log through coe5mod.4.log. If CoE5SE never started at all, check for a small coe5mod.log directly in the game folder.
+- **Debugging a mod's Lua script:** Open **Mod Settings** -> **CoE5SE** and turn on **Enable copious logs**, then reproduce the issue. (On Windows, crashes also write a crash entry to coe5mod.log.)
+
+**Reporting a problem:** Post in the Nexus comments or open an issue on the GitHub mirror with:
+
+1. What happened (and any CoE5SE: pop-up title).
+1. Your OS (Windows or Mac) and enabled mods.
+1. Your coe5se_logs/coe5mod.log file.
+<!-- END:TROUBLESHOOTING -->
+
+Issues: [github.com/musical-pianist/coe5se/issues](https://github.com/musical-pianist/coe5se/issues)
 
 Please give your critique and offer your support! Most script extenders aren't built in a couple of days and take teams. It takes time to get this right.
 

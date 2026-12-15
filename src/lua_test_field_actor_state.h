@@ -20,11 +20,11 @@ static void readTestFieldActorState(int unit, TestFieldActorState *out) {
 }
 
 static int lTestFieldActorState(lua_State *L) {
-    checkLuaMainThread(L, "coe5.testFieldActorState");
+    checkLuaMainThread(L, "coe5.testFieldUnitCondition");
     LuaScript *script = checkLuaScript(L);
     lua_Integer unit = luaL_checkinteger(L, 1);
     const char *reason = testFieldUnitEditProblem(script, unit);
-    if (reason) return refuseTestFieldRead(L, "coe5.testFieldActorState", reason);
+    if (reason) return refuseTestFieldRead(L, "coe5.testFieldUnitCondition", reason);
     TestFieldActorState state; readTestFieldActorState((int)unit, &state);
     lua_newtable(L);
     setIntField(L, "version", 1); setIntField(L, "unit", unit);
@@ -32,7 +32,8 @@ static int lTestFieldActorState(lua_State *L) {
     setIntField(L, "hp", state.hp); setIntField(L, "maxHp", state.maxHp);
     setIntField(L, "xp", state.xp); setIntField(L, "kills", state.kills);
     setIntField(L, "monster", state.monster); setIntField(L, "width", state.width);
-    setIntField(L, "height", state.height); setIntField(L, "injuryFlags", state.injuryFlags);
+    setIntField(L, "height", state.height); setIntField(L, "afflictionFlags", state.injuryFlags);
+    setIntField(L, "injuryFlags", state.injuryFlags);
     lua_pushboolean(L, 1); lua_setfield(L, -2, "complete");
     lua_pushboolean(L, 0); lua_setfield(L, -2, "fullState");
     lua_pushliteral(L, "HP, XP, kills, native injury bits 20-30; identity/footprint/max-HP checks"); lua_setfield(L, -2, "scope");
@@ -48,8 +49,22 @@ static int testFieldActorInteger(lua_State *L, const char *key, lua_Integer low,
     lua_pop(L, 1); return valid;
 }
 
+static int testFieldActorAfflictionFlags(lua_State *L, int unit, int *out) {
+    uint64_t flags; memcpy(&flags, GAME_PTR(RVA_UNITS + (size_t)unit * UNIT_SIZE), sizeof flags);
+    int now = (int)(flags & TEST_FIELD_INJURY_MASK), named = 0, first = 0;
+    lua_pushliteral(L, "afflictionFlags"); int hasNamed = lua_rawget(L, 2) != LUA_TNIL; lua_pop(L, 1);
+    lua_pushliteral(L, "injuryFlags"); int hasFirst = lua_rawget(L, 2) != LUA_TNIL; lua_pop(L, 1);
+    if (hasNamed && !testFieldActorInteger(L, "afflictionFlags", 0, (int)TEST_FIELD_INJURY_MASK, &named)) return 0;
+    if (hasFirst && !testFieldActorInteger(L, "injuryFlags", 0, (int)TEST_FIELD_INJURY_MASK, &first)) return 0;
+    if (!hasNamed && !hasFirst) return 0;
+    if (!hasFirst || (hasNamed && named == first)) return *out = named, 1;
+    if (!hasNamed || named == now) return *out = first, 1;
+    if (first == now) return *out = named, 1;
+    return 0;
+}
+
 static int lSetTestFieldActorState(lua_State *L) {
-    checkLuaMainThread(L, "coe5.setTestFieldActorState");
+    checkLuaMainThread(L, "coe5.setTestFieldUnitCondition");
     LuaScript *script = checkLuaScript(L);
     lua_Integer unit = luaL_checkinteger(L, 1);
     const char *reason = testFieldUnitEditProblem(script, unit);
@@ -65,7 +80,7 @@ static int lSetTestFieldActorState(lua_State *L) {
         !testFieldActorInteger(L, "width", 1, battleTokenReach(), &wanted.width) ||
         !testFieldActorInteger(L, "height", 1, battleTokenReach(), &wanted.height) ||
         !testFieldActorInteger(L, "maxHp", 1, INT_MAX, &wanted.maxHp) ||
-        !testFieldActorInteger(L, "injuryFlags", 0, (int)TEST_FIELD_INJURY_MASK, &injuryFlags))) reason = "bad_actor_state";
+        !testFieldActorAfflictionFlags(L, (int)unit, &injuryFlags))) reason = "bad_actor_state";
     wanted.injuryFlags = (unsigned)injuryFlags;
     if (!reason && (wanted.injuryFlags & ~TEST_FIELD_INJURY_MASK)) reason = "bad_injury_flags";
     if (!reason && (testFieldUnitEditProblem(script, unit) || session != testFieldLife.session ||
@@ -113,7 +128,7 @@ static int lSetTestFieldActorState(lua_State *L) {
         }
     }
     if (written && !rollback && session == testFieldLife.session) testFieldLife.failed = testFieldLife.pending = 1;
-    if (reason) refuseLuaCall(script->mod, "coe5.setTestFieldActorState", reason, "unit=%lld rollback=%d", (long long)unit, rollback);
+    if (reason) refuseLuaCall(script->mod, "coe5.setTestFieldUnitCondition", reason, "unit=%lld rollback=%d", (long long)unit, rollback);
     lua_pushboolean(L, !reason);
     if (reason) lua_pushstring(L, reason); else lua_pushnil(L);
     lua_newtable(L); lua_pushboolean(L, rollback); lua_setfield(L, -2, "rollbackVerified");
