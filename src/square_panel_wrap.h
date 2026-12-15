@@ -54,7 +54,7 @@ static void wrapSquarePanelIcon(int index) {
     int before = squarePanelElementBefore(first, index);
     if (before < 0) return;
     int line = squarePanelLinesAdded + 1;
-    int answer = ((int (*)(int, int, int))siteEntry(SITE_SQUARE_PANEL_WRAP, (void *)squarePanelWrapAsGame))((int)(right + 0.999f), (int)limit, line);
+    int answer = ((int (*)(int, int, int))siteEntry(SITE_SQUARE_PANEL_LINE_BREAK, (void *)squarePanelWrapAsGame))((int)(right + 0.999f), (int)limit, line);
     if (answer) breakSquarePanelLine(first, before, index);
 }
 
@@ -64,7 +64,7 @@ static int drawSquarePanelIcon(int id, int kind, int sprite, int flags) {
     int last = G32(RVA_LAYOUT_LAST);
     int result = nextSquarePanelIcon(id, kind, sprite, flags);
     int index = G32(RVA_LAYOUT_LAST);
-    if (index > last && index > 0 && siteInstalled[SITE_SQUARE_PANEL_WRAP]) wrapSquarePanelIcon(index);
+    if (index > last && index > 0 && siteInstalled[SITE_SQUARE_PANEL_LINE_BREAK]) wrapSquarePanelIcon(index);
     return result;
 }
 

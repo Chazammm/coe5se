@@ -199,8 +199,8 @@ static void *siteGameFunction(CallSite site) {
     if (site == SITE_UNIT_INCAPACITATED) return (void *)unitIncapacitatedStateMac;
     if (site == SITE_WEAPON_HIT) return (void *)weaponHitDamageAsGame;
     if (site == SITE_BATTLE_TARGET_CHECK) return (void *)targetCheckAsGame;
-    if (site == SITE_UNIT_RESISTANCES) return (void *)unitResistancesAsGame;
-    if (site == SITE_UNIT_FLAGS) return (void *)unitFlagsAsGame;
+    if (site == SITE_UNIT_TRAIT_FLAGS) return (void *)unitResistancesAsGame;
+    if (site == SITE_UNIT_MOVE_FLAGS) return (void *)unitFlagsAsGame;
     if (site == SITE_UNIT_MAX_HP) return (void *)unitMaxHpAsGame;
     if (site == SITE_UNIT_BANISHABLE) return (void *)unitBanishableAsGame;
     if (site == SITE_BANISH_DESTINATION) return (void *)banishDestinationAsGame;
@@ -898,8 +898,8 @@ static int installSite(CallSite site) {
         siteInstalled[site] = 1;
         return 1;
     }
-    if (site == SITE_SQUARE_PANEL_WRAP && !installSquarePanelIcons()) return 0;
-    if ((site == SITE_UNIT_RESISTANCES || site == SITE_UNIT_FLAGS || site == SITE_UNIT_MAX_HP || site == SITE_UNIT_BANISHABLE ||
+    if (site == SITE_SQUARE_PANEL_LINE_BREAK && !installSquarePanelIcons()) return 0;
+    if ((site == SITE_UNIT_TRAIT_FLAGS || site == SITE_UNIT_MOVE_FLAGS || site == SITE_UNIT_MAX_HP || site == SITE_UNIT_BANISHABLE ||
          site == SITE_IMMORTAL_REFORM) &&
         !installComputedHook(site))
         return 0;
@@ -908,8 +908,8 @@ static int installSite(CallSite site) {
         return 0;
     }
     if (site == SITE_ATTACK_INIT && !installAttackInitHooks()) return 0;
-    if (site == SITE_BATTLE_DRAW || site == SITE_WEAPON_HIT || site == SITE_BATTLE_TARGET_CHECK || site == SITE_SQUARE_PANEL_WRAP ||
-        site == SITE_UNIT_RESISTANCES || site == SITE_UNIT_FLAGS || site == SITE_UNIT_MAX_HP || site == SITE_MODS_READ ||
+    if (site == SITE_BATTLE_DRAW || site == SITE_WEAPON_HIT || site == SITE_BATTLE_TARGET_CHECK || site == SITE_SQUARE_PANEL_LINE_BREAK ||
+        site == SITE_UNIT_TRAIT_FLAGS || site == SITE_UNIT_MOVE_FLAGS || site == SITE_UNIT_MAX_HP || site == SITE_MODS_READ ||
         site == SITE_RITUAL_CAN_CAST || site == SITE_UNIT_BANISHABLE || site == SITE_BANISH_DESTINATION || site == SITE_IMMORTAL_REFORM ||
         site == SITE_UNIT_HEAL_RATE || site == SITE_ATTACK_INIT) {
         *siteHead(site) = siteGameFunction(site);

@@ -11,6 +11,9 @@ enum {
     CONTENT_CASTER_MAX_CAST,
     CONTENT_NOEXPLODE,
     CONTENT_WEAPON_TRAITS,
+    CONTENT_MOVE_WORD,
+    CONTENT_MIN_RANGE,
+    CONTENT_CHAIN,
     CONTENT_KIND_COUNT
 };
 
@@ -86,8 +89,26 @@ static const char *applyContentBytes(int kind, int index, int offset, const unsi
         if (index < noExplode.weaponCount) noExplode.weapons[index] = 0;
         return NULL;
     }
+    if (kind == CONTENT_MOVE_WORD) {
+        if (offset < 0 || offset >= MOVE_WORD_PLACE(MOVE_WORD_COUNT, 0) || width != 1 || bytes[0] > 1) return "bad_record";
+        return setMoveWord(offset / 2, offset % 2, index, bytes[0]) ? NULL : index < 0 ? "bad_record" : "out_of_memory";
+    }
+    if (kind == CONTENT_MIN_RANGE) {
+        if (offset || width != (int)sizeof(int)) return "bad_record";
+        int squares;
+        memcpy(&squares, bytes, sizeof squares);
+        return setMinRange(index, squares) ? NULL : index < 0 || index >= tableRecords(TABLE_WEAPON) ? "bad_record" : "out_of_memory";
+    }
+    if (kind == CONTENT_CHAIN) {
+        if (offset < 0 || offset % 4 || offset / 4 >= CHAIN_FIELD_COUNT || width != (int)sizeof(int)) return "bad_record";
+        int value;
+        memcpy(&value, bytes, sizeof value);
+        if (!chainFieldInRange(offset / 4, value)) return "bad_record";
+        return setChainField(index, offset / 4, value) ? NULL : index < 0 || index >= tableRecords(TABLE_WEAPON) ? "bad_record" : "out_of_memory";
+    }
     if (kind == CONTENT_WEAPON_TRAITS) {
-        if (index < 0 || index >= tableRecords(TABLE_WEAPON) || offset < 0 || offset > 2 || width < 1 || bytes[width - 1]) return "bad_record";
+        if (index < 0 || index >= tableRecords(TABLE_WEAPON) || offset < 0 || offset >= WEAPON_RULE_COUNT || width < 1 || bytes[width - 1])
+            return "bad_record";
         char bad[48];
         return setWeaponRuleTraits(index, offset, (const char *)bytes, bad, sizeof bad);
     }
@@ -106,6 +127,14 @@ static void readContentBytes(int kind, int index, int offset, unsigned char *out
         memcpy(out, &n, sizeof n < (size_t)width ? sizeof n : (size_t)width);
     } else if (kind == CONTENT_NOEXPLODE) {
         out[0] = index >= 0 && index < noExplode.weaponCount && noExplode.weapons[index];
+    } else if (kind == CONTENT_MOVE_WORD) {
+        out[0] = (unsigned char)moveWordOf(offset / 2, offset % 2, index);
+    } else if (kind == CONTENT_MIN_RANGE) {
+        int squares = minRangeOf(index);
+        memcpy(out, &squares, sizeof squares < (size_t)width ? sizeof squares : (size_t)width);
+    } else if (kind == CONTENT_CHAIN) {
+        int value = chainFieldOf(index, offset / 4);
+        memcpy(out, &value, sizeof value < (size_t)width ? sizeof value : (size_t)width);
     } else if (kind == CONTENT_WEAPON_TRAITS) {
         weaponRuleTraitsText(index, offset, (char *)out, width);
     } else {

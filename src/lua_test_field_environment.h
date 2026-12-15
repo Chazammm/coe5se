@@ -44,6 +44,7 @@ static int lTestFieldEnvironmentState(lua_State *L) {
     setIntField(L, "width", G32(RVA_BATTLE_WIDTH)); setIntField(L, "height", BATTLE_ROWS);
     setIntField(L, "fortParts", GAME_FN(int (*)(int,int), RVA_SQUARE_FORT_PARTS)(testField.x,testField.y));
     setBoolField(L, "atSea", G32(RVA_BATTLE_AT_SEA) != 0);
+    setIntField(L,"attackerShips",G32(RVA_BATTLE_SHIPS_A));setIntField(L,"defenderShips",G32(RVA_BATTLE_SHIPS_D));
     setIntField(L,"boatCountA",G32(RVA_BATTLE_SHIPS_A));setIntField(L,"boatCountB",G32(RVA_BATTLE_SHIPS_D));
     setBoolField(L, "siege", G32(RVA_BATTLE_IS_SIEGE) != 0);
     setBoolField(L, "tower", G32(RVA_BATTLE_IS_TOWER) != 0);

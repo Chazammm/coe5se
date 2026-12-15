@@ -3,6 +3,7 @@
 static int lLoadedContentOrigin(lua_State *L) {
     checkLuaMainThread(L, "coe5.loadedContentOrigin");
     const char *kind = luaL_checkstring(L, 1);
+    if (!strcmp(kind, "spellpath")) kind = "spellschool";
     lua_Integer id = luaL_checkinteger(L, 2);
     int valid = !strcmp(kind, "item")        ? id >= 0 && id < tableRecords(TABLE_ITEM)
               : !strcmp(kind, "spell")       ? id >= 0 && id < spellTableRecords()
@@ -19,7 +20,10 @@ static int lLoadedContentOrigin(lua_State *L) {
     int known = readContentOrigin(kind, (int)id, &creator, &writer);
     lua_newtable(L);
     setIntField(L, "id", id);
-    lua_pushstring(L, known ? (creator ? "created_by_mod" : writer ? "modified_by_mod" : "baseline") : "unknown");
+    const char *origin = known ? (creator ? "created_by_mod" : writer ? "modified_by_mod" : "baseline") : "unknown";
+    lua_pushstring(L, origin);
+    lua_setfield(L, -2, "origin");
+    lua_pushstring(L, origin);
     lua_setfield(L, -2, "kind");
     setBoolField(L, "modded", known && (creator || writer));
     setBoolField(L, "observed", known);

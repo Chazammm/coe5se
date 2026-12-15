@@ -389,6 +389,7 @@ static void healArmyInit(void) {
         weaponTraitUnitFlags = gameUnitResistances;
         weaponTraitUnitMoves = gameUnitMoveFlags;
         weaponTraitUnitAbility = gameUnitAbility;
+        weaponTraitUnitMaxHp = gameTraitUnitMaxHp;
     }
     int words = apiAddModCommand("healarmy", healarmyLine);
     int calls = installHealArmyCalls();

@@ -93,8 +93,8 @@ static int patchCeremonyRowCopies(void);
 static int installAttackInitHooks(void);
 static int prepareSiteCode(CallSite site) {
     if (site == SITE_TOP_BAR_INCOME) return installTopBarIncomeDraws();
-    if (site == SITE_SQUARE_PANEL_WRAP) return installSquarePanelIcons();
-    if (site == SITE_UNIT_RESISTANCES || site == SITE_UNIT_FLAGS || site == SITE_UNIT_MAX_HP || site == SITE_UNIT_BANISHABLE ||
+    if (site == SITE_SQUARE_PANEL_LINE_BREAK) return installSquarePanelIcons();
+    if (site == SITE_UNIT_TRAIT_FLAGS || site == SITE_UNIT_MOVE_FLAGS || site == SITE_UNIT_MAX_HP || site == SITE_UNIT_BANISHABLE ||
         site == SITE_IMMORTAL_REFORM)
         return installComputedHook(site);
     if (site == SITE_GAME_SAVE) return hookSaveFileOpens();

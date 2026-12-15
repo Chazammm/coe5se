@@ -475,7 +475,7 @@ static int lGenTerrainBlob(lua_State *L) {
 
 static int lGenFindSpotByNeighbours(lua_State *L) {
     int code, nearCode, min, max, x = -1, y = -1;
-    const char *call = "coe5.gen.findSpotByNeighbours";
+    const char *call = "coe5.gen.findSpotByNeighbors";
     if (!genCode(L, call, 1, &code) || !genCode(L, call, 2, &nearCode) || !genInt(L, call, 3, "min", 0, 9, &min) ||
         !genInt(L, call, 4, "max", 0, INT_MAX, &max) || !genBuilding(L, call))
         return 0;
@@ -574,8 +574,8 @@ static int lGenLinkNewPortal(lua_State *L) { return genPortal(L, "coe5.gen.linkN
 static int lGenRefuseSmallPlane(lua_State *L) {
     const char *step = luaL_checkstring(L, 1);
     int minW, minH;
-    if (!genInt(L, "coe5.gen.refuseSmallPlane", 2, "min_w", 1, MAP_COLUMNS_MAX, &minW) ||
-        !genInt(L, "coe5.gen.refuseSmallPlane", 3, "min_h", 1, MAP_COLUMN_SQUARES, &minH) || !genBuilding(L, "coe5.gen.refuseSmallPlane"))
+    if (!genInt(L, "coe5.gen.planeIsBigEnough", 2, "min_w", 1, MAP_COLUMNS_MAX, &minW) ||
+        !genInt(L, "coe5.gen.planeIsBigEnough", 3, "min_h", 1, MAP_COLUMN_SQUARES, &minH) || !genBuilding(L, "coe5.gen.planeIsBigEnough"))
         return 0;
     int fits = planeBuild.area.w >= minW && planeBuild.area.h >= minH;
     if (!fits)
@@ -595,9 +595,9 @@ static const luaL_Reg LUA_GEN[] = {
     {"setGround", lGenSetGround}, {"floodPlane", lGenFloodPlane}, {"updateMoistWalls", lGenUpdateMoistWalls},
     {"fixDiagonals", lGenFixDiagonals}, {"spreadTerrain", lGenSpreadTerrain}, {"specBlob", lGenSpecBlob}, {"drawRiver", lGenDrawRiver},
     {"decorateSquare", lGenDecorateSquare}, {"addGroundItems", lGenAddGroundItems}, {"randomSquareOfTerrain", lGenRandomSquareOfTerrain},
-    {"setPortalPair", lGenSetPortalPair}, {"linkNewPortal", lGenLinkNewPortal}, {"refuseSmallPlane", lGenRefuseSmallPlane},
+    {"setPortalPair", lGenSetPortalPair}, {"linkNewPortal", lGenLinkNewPortal}, {"planeIsBigEnough", lGenRefuseSmallPlane},
     {"stampPiece", lGenStampPiece}, {"randomMarkedSquare", lGenRandomMarkedSquare}, {"heatBlob", lGenHeatBlob},
-    {"terrainBlob", lGenTerrainBlob}, {"findSpotByNeighbours", lGenFindSpotByNeighbours}, {"reachesElysium", lGenReachesElysium}, {NULL, NULL},
+    {"terrainBlob", lGenTerrainBlob}, {"findSpotByNeighbors", lGenFindSpotByNeighbours}, {"reachesElysium", lGenReachesElysium}, {NULL, NULL},
 };
 
 // ---- The recipes and the generate functions -----------------------------------------------------

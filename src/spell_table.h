@@ -531,22 +531,26 @@ static void dropSpellsOfDisabledMods(void) {
 #define SPELL_PROBLEM_ROWS    10
 #define SPELL_POPUP_LINES     16
 
+#define SPELL_SKIPPED_TIP_FORMAT(log) "%s (%.79s%.79s), line %d: %s. Line skipped; see " log "."
+#define SPELL_PROBLEM_TIP_SIZE        512
+#define SPELL_PROBLEM_ROW_SIZE        256
+
 static void drawSpellProblems(void) {
     finishSpellBlock();
     if (!spellProblemCount) return;
     sectionBegin();
     sectionHeader("Spell lines left out");
-    char row[256], tip[512], label[80];
+    char row[SPELL_PROBLEM_ROW_SIZE], tip[SPELL_PROBLEM_TIP_SIZE], label[80];
     for (int i = 0; i < spellProblemCount && i < SPELL_PROBLEM_ROWS; i++) {
         const SpellProblem *p = &spellProblems[i];
         modDisplayName(p->mod, label, sizeof label);
         snprintf(row, sizeof row, "%.79s%s line %d: %s", p->mod, p->file, p->line, p->text);
         textButton(0, row);
-        snprintf(tip, sizeof tip, "%s (%.79s%s), line %d: %s. Line skipped; see coe5mod.log.", label, p->mod, p->file, p->line, p->text);
+        snprintf(tip, sizeof tip, SPELL_SKIPPED_TIP_FORMAT(LOG_SHOWN_PATH), label, p->mod, p->file, p->line, p->text);
         tooltip(tip);
     }
     if (spellProblemCount > SPELL_PROBLEM_ROWS) {
-        snprintf(row, sizeof row, "...and %d more. See coe5mod.log.", spellProblemCount - SPELL_PROBLEM_ROWS);
+        snprintf(row, sizeof row, LEFT_OUT_MORE_FORMAT(LOG_SHOWN_PATH), spellProblemCount - SPELL_PROBLEM_ROWS);
         textButton(0, row);
     }
     sectionEnd();

@@ -46,21 +46,21 @@
     X(commanderLedCount, BOTH_BUILDS_CALL(RVA_COMMANDER_LED_COUNT), "c", 'i') \
     X(commanderApLeft, BOTH_BUILDS_CALL(RVA_COMMANDER_AP_LEFT), "c", 'i') \
     X(commanderMayAct, BOTH_BUILDS_CALL(RVA_COMMANDER_MAY_ACT), "c", 'B') \
-    X(armyBurnValue, MAC_COPY_CALL(RVA_ARMY_BURN_VALUE, armyBurnValueCopy), "c", 'i') \
+    X(armyBurnForest, MAC_COPY_CALL(RVA_ARMY_BURN_VALUE, armyBurnValueCopy), "c", 'i') \
     X(armyAbilityTotal, BOTH_BUILDS_CALL(RVA_ARMY_ABILITY_TOTAL), "caii", 'i') \
     X(itemAbility, MAC_COPY_CALL(RVA_ITEM_ABILITY, itemAbilityCopy), "Ta", 'i') \
     X(itemAbilityNth, BOTH_BUILDS_CALL(RVA_ITEM_ABILITY_NTH), "Tai", 'i') \
     X(countFreeCommanders, MAC_COPY_CALL(RVA_COUNT_FREE_COMMANDERS, countFreeCommandersCopy), "pi", 'i') \
     X(squareHasSeenUnit, MAC_COPY_CALL(RVA_SQUARE_HAS_SEEN_UNIT, squareHasSeenUnitCopy), "pxy", 'B') \
     X(squareSideBattleStrength, BOTH_BUILDS_CALL(RVA_SQUARE_SIDE_STRENGTH), "Pxyi", 'i') \
-    X(squareMoveCost, BOTH_BUILDS_CALL(RVA_SQUARE_MOVE_COST), "cxyi", 'i') \
+    X(squareMoveCost, BOTH_COPY_CALL(RVA_SQUARE_MOVE_COST, squareMoveCostThroughSite), "cxyi", 'i') \
     X(weaponRangeFor, BOTH_BUILDS_CALL(RVA_WEAPON_RANGE_FOR), "uiw", 'i') \
     X(unitLovesSquare, BOTH_BUILDS_CALL(RVA_INDEP_LOVED_TERRAIN), "uxy", 'B') \
     X(unitLikesSquare, BOTH_BUILDS_CALL(RVA_INDEP_LIKED_TERRAIN), "uxy", 'B') \
     X(unitHatesSquare, BOTH_BUILDS_CALL(RVA_INDEP_HATED_TERRAIN), "uxy", 'B') \
     X(wandererAt, BOTH_BUILDS_CALL(RVA_WANDERER_AT), "xy", 'B') \
     X(teleportUnit, MAC_COPY_CALL(RVA_TELEPORT_UNIT, teleportUnitCopy), "uxy", 'v') \
-    X(unitAddXp, MAC_COPY_CALL(RVA_UNIT_ADD_XP, unitAddXpCopy), "ui", 'v') \
+    X(addUnitXp, MAC_COPY_CALL(RVA_UNIT_ADD_XP, unitAddXpCopy), "ui", 'v') \
     X(takeItemNumber, RVA_UNIT_REMOVE_ITEM, "uT", 'i') \
     X(subtractUnitHp, MAC_COPY_CALL(RVA_DAMAGE_UNIT_PLAIN, subtractUnitHpCopy), "ui", 'v') \
     X(squareHold, MAC_COPY_CALL(RVA_SET_HOLDIT, squareHoldCopy), "pxy", 'i') \
@@ -83,7 +83,7 @@
     X(unitPathBonus, BOTH_BUILDS_CALL(RVA_UNIT_PATH_BONUS), "ui", 'i') \
     X(unitSpellWeaponLevel, BOTH_BUILDS_CALL(RVA_UNIT_SPELL_WEAPON_LEVEL), "ui", 'i') \
     X(memorizeAllowance, MAC_COPY_CALL(RVA_MEMORIZE_ALLOWANCE, memorizeAllowanceCopy), "ui", 'i') \
-    X(memorizedSlot, BOTH_BUILDS_CALL(RVA_MEMORIZED_SLOT), "uS", 'i') \
+    X(findMemorizedSpell, BOTH_BUILDS_CALL(RVA_MEMORIZED_SLOT), "uS", 'i') \
     X(randomSpell, BOTH_BUILDS_CALL(RVA_RANDOM_SPELL), "iii", 'i') \
     X(randomSpellNotKnown, BOTH_BUILDS_CALL(RVA_RANDOM_SPELL_NOT_KNOWN), "uii", 'i') \
     X(countKnownSpells, BOTH_BUILDS_CALL(RVA_COUNT_KNOWN_SPELLS), "uii", 'i') \
@@ -129,7 +129,7 @@
     X(squareUnitsAbility, BOTH_BUILDS_CALL(RVA_SQUARE_UNITS_ABILITY), "Pxya0", 'i') \
     X(trollForestSpawn, MAC_COPY_CALL(RVA_TROLL_FOREST_SPAWN, trollForestSpawnCopy), "xy", 'v') \
     X(toggleAutoRecruit, MAC_COPY_CALL(RVA_TOGGLE_AUTO_RECRUIT, toggleAutoRecruitCopy), "pxym", 'i') \
-    X(changeLoyalty, BOTH_BUILDS_CALL(RVA_CHANGE_LOYALTY), "xysi", 'i') \
+    X(unitsTurnToHades, BOTH_BUILDS_CALL(RVA_CHANGE_LOYALTY), "xysi", 'i') \
     X(squareIncome, BOTH_BUILDS_CALL(RVA_SQUARE_INCOME), "pxyi", 'i') \
     X(squareGoldIncome, MAC_COPY_CALL(RVA_SQUARE_GOLD_INCOME, squareGoldIncomeCopy), "pxy", 'i') \
     X(squareLifeforce, MAC_COPY_CALL(RVA_SQUARE_LIFEFORCE_AT, squareLifeforceCopy), "xy", 'i') \
@@ -140,7 +140,7 @@
     X(alterTerrain, BOTH_BUILDS_CALL(RVA_ALTER_TERRAIN), "pxyiii", 'i') \
     X(destroyGateway, MAC_COPY_CALL(RVA_DESTROY_GATEWAY, destroyGatewayCopy), "pxyi", 'i') \
     X(conscription, MAC_COPY_CALL(RVA_CONSCRIPTION, conscriptionCopy), "p", 'v') \
-    X(priestFreespawn, MAC_COPY_CALL(RVA_PRIEST_FREESPAWN, priestFreespawnCopy), "p", 'v') \
+    X(voiceOfElFreeUnits, MAC_COPY_CALL(RVA_PRIEST_FREESPAWN, priestFreespawnCopy), "p", 'v') \
     X(inquisitionSpawn, BOTH_BUILDS_CALL(RVA_INQUISITION_SPAWN), "p", 'v') \
     X(resetIncomeCaches, BOTH_BUILDS_CALL(RVA_RESET_INCOME_CACHES), "", 'v') \
  \
@@ -158,17 +158,17 @@
     X(teleportSquare, MAC_COPY_CALL(RVA_TELEPORT_SQUARE, teleportSquareCopy), "xyxy", 'v') \
  \
     X(unitMayBeOnLand, BOTH_BUILDS_CALL(RVA_UNIT_MAY_BE_ON_LAND), "u", 'b') \
-    X(unitMagicResistance, BOTH_BUILDS_CALL(RVA_UNIT_MR), "u", 'i') \
+    X(unitMr, BOTH_BUILDS_CALL(RVA_UNIT_MR), "u", 'i') \
     X(unitIsHuge, BOTH_BUILDS_CALL(RVA_UNIT_IS_HUGE), "u", 'b') \
     X(unitLifeless, MAC_COPY_CALL(RVA_UNIT_LIFELESS, unitLifelessCopy), "u", 'b') \
     X(unitPrimable, BOTH_BUILDS_CALL(RVA_UNIT_PRIMABLE), "u", 'b') \
-    X(unitRemoveTempAbility, MAC_COPY_CALL(RVA_UNIT_REMOVE_TEMP_ABILITY, unitRemoveTempAbilityCopy), "ua", 'b') \
+    X(removeUnitTempAbility, MAC_COPY_CALL(RVA_UNIT_REMOVE_TEMP_ABILITY, unitRemoveTempAbilityCopy), "ua", 'b') \
     X(checkFollowerLinks, BOTH_BUILDS_CALL(RVA_CHECK_FOLLOWER_LINKS), "c", 'v') \
     X(orderBurnForest, BOTH_BUILDS_CALL(RVA_ORDER_BURN_FOREST), PER_BUILD("0c", "c"), 'v') \
     X(orderChopForest, BOTH_BUILDS_CALL(RVA_ORDER_CHOP_FOREST), PER_BUILD("0c", "c"), 'v') \
     X(orderSlaveHunt, BOTH_BUILDS_CALL(RVA_ORDER_SLAVE_HUNT), "c", 'v') \
     X(orderEatVillage, BOTH_BUILDS_CALL(RVA_ORDER_EAT_VILLAGE), "c", 'v') \
-    X(useSpecialSite, BOTH_BUILDS_CALL(RVA_USE_SPECIAL_SITE), "xyc", 'v') \
+    X(useSpecialLocation, BOTH_BUILDS_CALL(RVA_USE_SPECIAL_SITE), "xyc", 'v') \
  \
     X(aiThreatNear, MAC_COPY_CALL(RVA_AI_THREAT_NEAR, aiThreatNearCopy), "pxyi", 'B') \
     X(aiCountAllyTargetsNear, MAC_COPY_CALL(RVA_AI_COUNT_ALLY_TARGETS_NEAR, aiCountAllyTargetsNearCopy), "pxyci", 'i') \
@@ -215,10 +215,9 @@
     X(findUnitAt, BOTH_BUILDS_CALL(RVA_FIND_UNIT_AT), "Pxys", 'i') \
     X(findItemHolderAt, BOTH_BUILDS_CALL(RVA_FIND_ITEM_HOLDER_AT), "Pxys", 'i') \
     X(randomSquareOfTerrain, BOTH_BUILDS_CALL(RVA_RANDOM_SQUARE_OF_TERRAIN), "LiOO", 'i') \
-    X(groundFromNeighbours, BOTH_BUILDS_CALL(RVA_GROUND_FROM_NEIGHBOURS), "xy", 'i') \
+    X(groundFromNeighbors, BOTH_BUILDS_CALL(RVA_GROUND_FROM_NEIGHBOURS), "xy", 'i') \
  \
     X(unitRandomAffliction, BOTH_BUILDS_CALL(RVA_UNIT_RANDOM_AFFLICTION), "u", 'v') \
-    X(addAffliction, BOTH_BUILDS_CALL(RVA_ADD_AFFLICTION), "uU", 'v') \
     X(revealTerrainOnPlane, MAC_COPY_CALL(RVA_REVEAL_TERRAIN_ON_PLANE, revealTerrainOnPlaneCopy), "pLi", 'i') \
     X(nearTerrainSquare, BOTH_BUILDS_CALL(RVA_NEAR_TERRAIN_SQUARE), PER_BUILD("LixyOO", "lixyOO"), 'i') \
  \
@@ -233,7 +232,7 @@
  \
     X(squareSideWater, MAC_COPY_CALL(RVA_MAPGEN_SIDE_WATER, squareSideWaterCopy), "xy", 'b') \
     X(squareIsWet, MAC_COPY_CALL(RVA_GEN_SQUARE_IS_WET, squareIsWetCopy), "xy", 'b') \
-    X(wetNeighbours, BOTH_BUILDS_CALL(RVA_GEN_WET_NEIGHBOURS), "xy", 'i') \
+    X(wetNeighbors, BOTH_BUILDS_CALL(RVA_GEN_WET_NEIGHBOURS), "xy", 'i') \
     X(nearestTerrainDistance, BOTH_BUILDS_CALL(RVA_MAPGEN_NEAREST_TERRAIN), "xyiiii", 'i') \
     X(countTerrainCode, MAC_COPY_CALL(RVA_MAPGEN_COUNT_TERRAIN, countTerrainCodeCopy), "li", 'i') \
  \
@@ -279,7 +278,7 @@
  \
     X(battleObjectAt, BOTH_BUILDS_CALL(RVA_BATTLE_UNIT_AT_2), "!XY0", 'i') \
     X(battlePathfind, BOTH_BUILDS_CALL(RVA_BATTLE_PATHFIND), "!uXYOO", 'i') \
-    X(battleKillerMove, MAC_COPY_CALL(RVA_BATTLE_KILLER_MOVE, battleKillerMoveCopy), "!uOO", 'i') \
+    X(battleFindStepToEnemy, MAC_COPY_CALL(RVA_BATTLE_KILLER_MOVE, battleKillerMoveCopy), "!uOO", 'i') \
  \
     X(planeIsReachable, MAC_COPY_CALL(RVA_PLANE_IS_REACHABLE, planeIsReachableCopy), "lxy", 'B') \
     X(destroyEnchantsAt, BOTH_BUILDS_CALL(RVA_ENCHANTS_DESTROYED_AT), "pxy", 'v') \

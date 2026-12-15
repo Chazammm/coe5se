@@ -802,7 +802,7 @@ static int weaponSoundPairValue(const unsigned char *record, int kind) {
 }
 
 static int weaponRuleOfWord(const char *word) {
-    for (int rule = 0; rule < 3; rule++)
+    for (int rule = 0; rule < WEAPON_RULE_COUNT; rule++)
         if (!strcmp(word, WEAPON_RULE_WORDS[rule])) return rule;
     return -1;
 }
@@ -966,6 +966,28 @@ static int setRecordWord(lua_State *L, const GameVar *v, int arg) {
             const char *reason = writeContent(CONTENT_WEAPON_TRAITS, index, rule, traits, (int)strlen(traits) + 1);
             return reason ? refuseRecordWrite(L, reason, v->name, index, word) : 0;
         }
+        int bare, field = chainWordField(word, &bare);
+        if (field == CHAIN_RANGE || field == CHAIN_CHANCE) {
+            lua_Integer value = luaL_checkinteger(L, arg + 1);
+            if (!chainFieldGiven(field, value)) return refuseRecordWrite(L, "out_of_range", v->name, index, word);
+            int n = (int)value;
+            const char *reason = writeContent(CONTENT_CHAIN, index, field * 4, &n, (int)sizeof n);
+            return reason ? refuseRecordWrite(L, reason, v->name, index, word) : 0;
+        }
+        if (field >= 0) {
+            if (lua_type(L, arg + 1) != LUA_TBOOLEAN) return refuseRecordWrite(L, "needs_boolean", v->name, index, word);
+            int on = lua_toboolean(L, arg + 1), now = chainFieldOf(index, field);
+            int n = field == CHAIN_ON ? on : on ? bare : now == bare ? CHAIN_SIDE_ENEMY : now;
+            const char *reason = writeContent(CONTENT_CHAIN, index, field * 4, &n, (int)sizeof n);
+            return reason ? refuseRecordWrite(L, reason, v->name, index, word) : 0;
+        }
+        if (!strcmp(word, MIN_RANGE_WORD)) {
+            lua_Integer value = luaL_checkinteger(L, arg + 1);
+            if (value < INT_MIN || value > INT_MAX) return refuseRecordWrite(L, "out_of_range", v->name, index, word);
+            int squares = (int)value;
+            const char *reason = writeContent(CONTENT_MIN_RANGE, index, 0, &squares, (int)sizeof squares);
+            return reason ? refuseRecordWrite(L, reason, v->name, index, word) : 0;
+        }
         if (!strcmp(word, "noexplode")) {
             if (lua_type(L, arg + 1) != LUA_TBOOLEAN) return refuseRecordWrite(L, "needs_boolean", v->name, index, word);
             unsigned char on = (unsigned char)lua_toboolean(L, arg + 1);
@@ -987,6 +1009,12 @@ static int setRecordWord(lua_State *L, const GameVar *v, int arg) {
             const char *reason = writeContent(CONTENT_WEAPON, index, WEAPON_SOUND_PAIRS, pairs, (int)sizeof pairs);
             return reason ? refuseRecordWrite(L, reason, v->name, index, word) : 0;
         }
+    }
+    if ((kind == RECORD_MONSTER || kind == RECORD_ITEM) && moveWordNumber(word) >= 0) {
+        if (lua_type(L, arg + 1) != LUA_TBOOLEAN) return refuseRecordWrite(L, "needs_boolean", v->name, index, word);
+        unsigned char on = (unsigned char)lua_toboolean(L, arg + 1);
+        const char *reason = writeContent(CONTENT_MOVE_WORD, index, MOVE_WORD_PLACE(moveWordNumber(word), kind == RECORD_ITEM ? MOVE_WORD_ITEM : MOVE_WORD_MONSTER), &on, 1);
+        return reason ? refuseRecordWrite(L, reason, v->name, index, word) : 0;
     }
     const RecordWord *row = recordWordRow(kind, word);
     long long ability = row && row->kind == WORD_ABILITY ? (long long)row->value : -1;
@@ -1235,11 +1263,19 @@ static int lGet(lua_State *L) {
     case T_SLOT_CITADELS: lua_pushinteger(L, GAME_FN(int (*)(int), RVA_AI_COUNT_CITADELS)((int)lua_tointeger(L, 2))); break;
     case T_RECORD_WORD: {
         const char *word = luaL_checkstring(L, arg);
-        int weapon = (int)lua_tointeger(L, 2);
+        int weapon = (int)lua_tointeger(L, 2), chainBare;
         if (v->size == RECORD_WEAPON && weaponSoundPairKind(word)) lua_pushinteger(L, weaponSoundPairValue(p, weaponSoundPairKind(word)));
         else if (v->size == RECORD_WEAPON && weaponRuleOfWord(word) >= 0) pushWeaponRuleTraits(L, weapon, weaponRuleOfWord(word));
+        else if (v->size == RECORD_WEAPON && !strcmp(word, MIN_RANGE_WORD)) lua_pushinteger(L, minRangeOf(weapon));
+        else if (v->size == RECORD_WEAPON && chainWordField(word, &chainBare) >= 0) {
+            int field = chainWordField(word, &chainBare), value = chainFieldOf(weapon, field);
+            if (field == CHAIN_RANGE || field == CHAIN_CHANCE) lua_pushinteger(L, field == CHAIN_RANGE ? chainReachOf(weapon) : value);
+            else lua_pushboolean(L, field == CHAIN_ON ? value : value == chainBare);
+        }
         else if (v->size == RECORD_WEAPON && !strcmp(word, "noexplode"))
             lua_pushboolean(L, weapon >= 0 && weapon < noExplode.weaponCount && noExplode.weapons[weapon]);
+        else if ((v->size == RECORD_MONSTER || v->size == RECORD_ITEM) && moveWordNumber(word) >= 0)
+            lua_pushboolean(L, moveWordOf(moveWordNumber(word), v->size == RECORD_ITEM ? MOVE_WORD_ITEM : MOVE_WORD_MONSTER, weapon));
         else pushRecordWord(L, v->name, v->size, p, word);
         break;
     }
@@ -1299,8 +1335,8 @@ static int lGet(lua_State *L) {
 #define RITUAL_COST_TYPE_LAST 0x32
 
 static const struct { const char *name; lua_Integer min, max; } GAME_VAR_RANGES[] = {
-    {"mapW", INT_MIN, MAP_COLUMNS_MAX}, {"mapH", INT_MIN, MAP_COLUMN_SQUARES}, {"mapDepth", INT_MIN, MAP_COLUMNS_MAX},
-    {"cliMapW", INT_MIN, MAP_COLUMNS_MAX}, {"cliMapH", INT_MIN, MAP_COLUMN_SQUARES},
+    {"mapWidth", INT_MIN, MAP_COLUMNS_MAX}, {"mapHeight", INT_MIN, MAP_COLUMN_SQUARES}, {"mainMapWidth", INT_MIN, MAP_COLUMNS_MAX},
+    {"launchMapWidth", INT_MIN, MAP_COLUMNS_MAX}, {"launchMapHeight", INT_MIN, MAP_COLUMN_SQUARES},
     {"society", 0, SOCIETY_TABLE_MAX - 1},
     {"playerClass", INT_MIN, LAST_MOD_CLASS_SLOT},
     {"playerAi", INT_MIN, AI_LEVEL_TABLE_MAX - 1},
@@ -1319,27 +1355,27 @@ static const struct { const char *name; lua_Integer min, max; } GAME_VAR_RANGES[
     {"unitX", -1, MAP_COLUMNS_MAX - 1}, {"unitY", -1, MAP_COLUMN_SQUARES - 1},
     {"playerHomeX", -1, MAP_COLUMNS_MAX - 1}, {"playerHomeY", -1, MAP_COLUMN_SQUARES - 1},
     {"commanderAiTargetX", -1, MAP_COLUMNS_MAX - 1}, {"commanderAiTargetY", -1, MAP_COLUMN_SQUARES - 1},
-    {"recruitLocationLast", -1, 255}, {"recruitLocationX", 0, MAP_COLUMNS_MAX - 1}, {"recruitLocationY", 0, MAP_COLUMN_SQUARES - 1},
-    {"unitOwner", -1, INT_MAX}, {"activePlayer", -1, INT_MAX}, {"rulershipSlot", -1, INT_MAX}, {"unitMonster", -1, INT_MAX},
+    {"recruitLocationLastIndex", -1, 255}, {"recruitLocationX", 0, MAP_COLUMNS_MAX - 1}, {"recruitLocationY", 0, MAP_COLUMN_SQUARES - 1},
+    {"unitOwner", -1, INT_MAX}, {"activePlayer", -1, INT_MAX}, {"rulershipPlayer", -1, INT_MAX}, {"unitMonster", -1, INT_MAX},
     {"commanderRitual", 0, INT_MAX}, {"commanderRepeatRitual", -1, INT_MAX}, {"commanderRitualPlan", SHRT_MIN, INT_MAX},
     {"unitKnownSpell", -1, INT_MAX}, {"unitMemorizedSpell", -1, INT_MAX},
     {"unitTempAbilityId", -1, RITUAL_EFFECT_ID_COUNT - 1}, {"playerBlessingListId", 0, RITUAL_EFFECT_ID_COUNT - 1},
-    {"aiAttackDivOther", 1, INT_MAX}, {"aiAttackDivAi", 1, INT_MAX}, {"aiAttackDivHuman", 1, INT_MAX},
+    {"aiAttackOddsIndependent", 1, INT_MAX}, {"aiAttackOddsAi", 1, INT_MAX}, {"aiAttackOddsHuman", 1, INT_MAX},
     {"turn", -1, GAME_LAST_TURN},
     {"battleX", -1, MAP_COLUMNS_MAX - 1}, {"battleY", -1, MAP_COLUMN_SQUARES - 1},
     {"mapPointerX", -1, MAP_COLUMNS_MAX - 1}, {"mapPointerY", -1, MAP_COLUMN_SQUARES - 1},
     {"battleAttacker", -1, PLAYER_SLOTS_MOVED - 1}, {"battleDefender", -1, PLAYER_SLOTS_MOVED - 1},
-    {"battleWinner", -1, PLAYER_SLOTS_MOVED - 1}, {"loneHuman", -1, PLAYER_SLOTS_MOVED - 1},
+    {"battleWinner", -1, PLAYER_SLOTS_MOVED - 1}, {"startingSoleHumanPlayer", -1, PLAYER_SLOTS_MOVED - 1},
     {"gameWinner", -1, PLAYER_SLOTS_MOVED - 1},
     {"battleWidth", BATTLE_WIDTH_FIRST, BATTLE_WIDTH_MAX},
     {"sampleHighest", -1, SAMPLE_SLOT_LAST},
-    {"autoNameLast", -1, AUTO_NAME_LIST_SIZE - 1},
+    {"autoNameLastIndex", -1, AUTO_NAME_LIST_SIZE - 1},
     {"playerFixedClass", INT_MIN, LAST_MOD_CLASS_SLOT}, {"playerFixedAi", INT_MIN, AI_LEVEL_TABLE_MAX - 1},
     {"mapViewPlane", 0, INT_MAX},
     {"squareOwner", -1, INT_MAX},
     {"squareItem", -1, INT_MAX},
     {"planeX", 0, MAP_COLUMNS_MAX}, {"planeY", 0, MAP_COLUMN_SQUARES}, {"planeWidth", 0, MAP_COLUMNS_MAX},
-    {"planeHeight", 0, MAP_COLUMN_SQUARES}, {"worldW", 0, MAP_COLUMNS_MAX}, {"worldH", 0, MAP_COLUMN_SQUARES},
+    {"planeHeight", 0, MAP_COLUMN_SQUARES}, {"elysiumWidth", 0, MAP_COLUMNS_MAX}, {"elysiumHeight", 0, MAP_COLUMN_SQUARES},
     {"planeLastIndex", -1, INT_MAX}, {"mapPlaneIndex", -1, INT_MAX},
     {"mapFilePlane", 0, 9},
     {"worldNorthPart", 0, 100}, {"worldSouthPart", 0, 100},
@@ -1349,7 +1385,7 @@ static const struct { const char *name; lua_Integer min, max; } GAME_VAR_RANGES[
     {"enchantX", INT_MIN, MAP_COLUMNS_MAX - 1}, {"enchantY", INT_MIN, MAP_COLUMN_SQUARES - 1},
     {"eventTargetX", INT_MIN, MAP_COLUMNS_MAX - 1}, {"eventTargetY", INT_MIN, MAP_COLUMN_SQUARES - 1},
     {"eventSquareX", INT_MIN, MAP_COLUMNS_MAX - 1}, {"eventSquareY", INT_MIN, MAP_COLUMN_SQUARES - 1},
-    {"pathLength", 0, PATH_ENTRIES}, {"pathX", 0, MAP_COLUMNS_MAX - 1}, {"pathY", 0, MAP_COLUMN_SQUARES - 1},
+    {"routeLength", 0, PATH_ENTRIES}, {"routeX", 0, MAP_COLUMNS_MAX - 1}, {"routeY", 0, MAP_COLUMN_SQUARES - 1},
     {"squareArmyOwner", -1, INT_MAX}, {"squareRememberedBattleStrength", -1, INT_MAX}, {"squareRememberedStrength", -1, INT_MAX},
     {"playerRitualCasts", 0, COMMANDER_CAST_MAX}, {"unitRitualCasts", 0, COMMANDER_CAST_MAX},
     {"unitItem", -1, INT_MAX}, {"unitBattleX", 0, BATTLE_WIDTH_MAX - 1}, {"unitBattleY", 0, BATTLE_ROWS - 1}, {"uiWheel", INT_MIN, INT_MAX},
@@ -1397,7 +1433,7 @@ static int lastPlaneInUse(void) {
 static const struct { const char *name; int (*last)(void); } GAME_VAR_LAST[] = {
     {"activePlayer", lastPlayerSlot}, {"battleAttacker", lastPlayerSlot}, {"battleDefender", lastPlayerSlot},
     {"battleWinner", lastPlayerSlot}, {"enchantOwner", lastPlayerSlot}, {"eventPlayer", lastPlayerSlot},
-    {"gameWinner", lastPlayerSlot}, {"loneHuman", lastPlayerSlot}, {"rulershipSlot", lastPlayerSlot},
+    {"gameWinner", lastPlayerSlot}, {"startingSoleHumanPlayer", lastPlayerSlot}, {"rulershipPlayer", lastPlayerSlot},
     {"squareOwner", lastPlayerSlot}, {"unitOwner", lastPlayerSlot},
     {"unitMonster", lastMonsterNumber}, {"squareItem", lastItemNumber},
     {"playerClass", lastClassNumber}, {"playerFixedClass", lastClassNumber},
@@ -1527,8 +1563,8 @@ static int listEndMark(const char *name, short *mark) {
 }
 
 static void narrowPlaneRange(const GameVar *v, const unsigned char *p, lua_Integer *max) {
-    int across = !strcmp(v->name, "planeX") || !strcmp(v->name, "planeWidth") || !strcmp(v->name, "worldW");
-    int down = !strcmp(v->name, "planeY") || !strcmp(v->name, "planeHeight") || !strcmp(v->name, "worldH");
+    int across = !strcmp(v->name, "planeX") || !strcmp(v->name, "planeWidth") || !strcmp(v->name, "elysiumWidth");
+    int down = !strcmp(v->name, "planeY") || !strcmp(v->name, "planeHeight") || !strcmp(v->name, "elysiumHeight");
     if (!across && !down) return;
     ptrdiff_t start = across ? PLANE_X : PLANE_Y, size = across ? PLANE_W : PLANE_H;
     ptrdiff_t here = !strcmp(v->name, "planeX") || !strcmp(v->name, "planeY") ? start : size;
@@ -1748,7 +1784,7 @@ static int setComputedValue(lua_State *L, const GameVar *v, unsigned char *p, in
 
 static const struct { const char *name; int kind, nameSize; } CONTENT_VALUES[] = {
     {"monsterName", CONTENT_MONSTER, MONSTER_NAME_SIZE}, {"monsterSprite", CONTENT_MONSTER, 0}, {"monsterHp", CONTENT_MONSTER, 0},
-    {"monsterFlags", CONTENT_MONSTER, 0}, {"monsterMoveFlags", CONTENT_MONSTER, 0}, {"monsterAttackType", CONTENT_MONSTER, 0},
+    {"monsterTraitFlags", CONTENT_MONSTER, 0}, {"monsterMoveFlags", CONTENT_MONSTER, 0}, {"monsterAttackType", CONTENT_MONSTER, 0},
     {"monsterAttackWeapon", CONTENT_MONSTER, 0}, {"monsterAttackValue", CONTENT_MONSTER, 0}, {"monsterAbility", CONTENT_MONSTER, 0},
     {"itemName", CONTENT_ITEM, ITEM_NAME_SIZE}, {"itemSlotType", CONTENT_ITEM, 0},
     {"className", CONTENT_CLASS, CLASS_NAME_SIZE}, {"classLeader", CONTENT_CLASS, MONSTER_NAME_SIZE},

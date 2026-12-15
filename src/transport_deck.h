@@ -639,7 +639,7 @@ static int installTransportDeckHooks(void) {
     WrapPlace place = {.layer = WRAP_LAYER_OUTERMOST};
     int ok = insertWrap(SITE_BATTLE_SETUP_SIDE, (void *)deckSetupSideHook, (void **)&nextDeckSetupSide, place, owner, NULL) +
              insertWrap(SITE_FIGHT_THE_FIGHT, (void *)deckFightHook, (void **)&nextDeckFight, place, owner, NULL) +
-             insertWrap(SITE_REMOVE_TEMP_MEN, (void *)deckRemoveTempMenHook, (void **)&nextDeckRemoveTempMen, place, owner, NULL) +
+             insertWrap(SITE_BATTLE_REMOVE_TEMP_UNITS, (void *)deckRemoveTempMenHook, (void **)&nextDeckRemoveTempMen, place, owner, NULL) +
              insertWrap(SITE_DAMAGE_UNIT, (void *)deckDamageUnitHook, (void **)&nextDeckDamageUnit, place, owner, NULL) +
              insertWrap(SITE_BATTLE_TURN_EFFECTS, (void *)deckTurnEffectsHook, (void **)&nextDeckTurnEffects, place, owner, NULL) +
              insertWrap(SITE_BATTLE_SPREAD_COLLAPSE, (void *)deckSpreadHook, (void **)&nextDeckSpread, place, owner, NULL) +

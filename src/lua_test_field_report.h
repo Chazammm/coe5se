@@ -11,13 +11,11 @@ typedef struct {
 
 static TestFieldReport *fieldReport;
 
-// Drop the buffers with the final snapshot, including on a game-start transition.
 static void resetTestFieldReport(void) {
     if (fieldReport && !fieldReport->showing) free(fieldReport);
     fieldReport = NULL;
 }
 
-// Use the game's own participant writer and reader with a private, short-lived file.
 static int captureTestFieldReport(int after) {
     if (!fieldReport || !testField.open || fieldReport->session != testFieldLife.session ||
         !testFieldLife.active || testFieldLife.failed || testFieldLife.pending || testFieldLife.retiring ||
@@ -58,7 +56,6 @@ static int captureTestFieldReport(int after) {
     return DeleteFileA(file) && ok && fieldReport->session == testFieldLife.session;
 }
 
-// Capture only on an explicit request from the owner.
 static void beginTestFieldReport(void) {
     if (!TEST_FIELD_VERIFIED_WINDOWS_ABI || !testField.editor || testField.activePlayer >= 0) return;
     fieldReport = calloc(1, sizeof *fieldReport);
@@ -67,10 +64,11 @@ static void beginTestFieldReport(void) {
     if (!captureTestFieldReport(0)) resetTestFieldReport();
 }
 
-// A missing capture must never make the caller run a completed fight twice.
 static int finishTestFieldReport(lua_State *L) {
     lua_pushboolean(L, 1);
     if (!testFieldFinal.captured || !captureTestFieldReport(1)) {
+        refuseLuaCall(runningLuaMod(), "coe5.fightTestField", "report_unavailable", "session=%llu before=%d final=%d fight=done", testFieldLife.session,
+                      fieldReport != NULL, testFieldFinal.captured);
         resetTestFieldReport();
         lua_pushnil(L);
         lua_pushliteral(L, "report_unavailable");
@@ -81,10 +79,8 @@ static int finishTestFieldReport(lua_State *L) {
     return 2;
 }
 
-// Keep action IDs outside the native dialog's Back and Messages choices.
 #define TEST_REPORT_ACTION  10001
 
-// Append caller-provided buttons to the existing native footer.
 TEST_FIELD_PRESERVE_ALL static void testFieldReportLayout(int layout, float x, float y) {
     if (fieldReport && fieldReport->showing && GetCurrentThreadId() == testFieldLife.thread)
         for (int i = 0; i < 3 && fieldReport->labels[i]; i++)
@@ -92,7 +88,6 @@ TEST_FIELD_PRESERVE_ALL static void testFieldReportLayout(int layout, float x, f
     GAME_FN(void (*)(int, float, float), RVA_LAYOUT_PASS)(layout, x, y);
 }
 
-// Close the native screen normally before returning an action to Lua.
 static int testFieldReportWait(int block, int mode) {
     int id = GAME_FN(WaitForClickFn, RVA_WAIT_FOR_CLICK)(block, mode);
     if (fieldReport && fieldReport->showing && GetCurrentThreadId() == testFieldLife.thread &&
@@ -106,14 +101,13 @@ static int testFieldReportWait(int block, int mode) {
 static TestFieldCall reportLayoutCall = {RVA_BATTLE_STATS_LAYOUT_CALL, RVA_LAYOUT_PASS, (void *)testFieldReportLayout, "test_report_layout", NULL, 0};
 static TestFieldCall reportWaitCall = {RVA_BATTLE_STATS_WAIT_CALL, RVA_WAIT_FOR_CLICK, (void *)testFieldReportWait, "test_report_wait", NULL, 0};
 
-// Show only the owner's current report and keep campaign message actions unavailable.
 static int lShowTestFieldReport(lua_State *L) {
     const char *call = "coe5.showTestFieldReport";
     checkLuaMainThread(L, call);
     LuaScript *script = checkLuaScript(L);
     const char *reason = testFieldFinalReadProblem(script);
     lua_Integer session = 0;
-    if (!reason && (!testFieldReportEnabled() || !fieldReport || !fieldReport->captured || !readTestFieldInteger(L, 1, &session) ||
+    if (!reason && (!fieldReport || !fieldReport->captured || !readTestFieldInteger(L, 1, &session) ||
         session <= 0 || (unsigned long long)session != fieldReport->session || fieldReport->session != testFieldLife.session))
         reason = "report_unavailable";
     if (!reason && (fieldReport->showing || battleDrawing || battleWaiting || testField.activePlayer >= 0 ||

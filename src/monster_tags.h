@@ -251,6 +251,7 @@ static void carryCopiedMonsterWords(int source, int mod) {
     copyMonsterItemSlots(source, target);
     copyMonsterKeepsWeapons(source, target);
     copyMonsterCarryWords(source, target);
+    copyMoveWords(MOVE_WORD_MONSTER, source, target);
     copyTransportWords(source, target);
     copyAffresRules(0, source, target);
     copyHealArmyRules(0, source, target);
@@ -285,6 +286,7 @@ static void carryCopiedItemWords(int source, int mod) {
     copyHealArmyRules(1, source, target);
     indestructibleCopy(source, target);
     itemSpellPathsCopy(source, target);
+    copyMoveWords(MOVE_WORD_ITEM, source, target);
 }
 
 static void clearspecLineHook(const char *line, int level) {

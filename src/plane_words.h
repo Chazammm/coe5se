@@ -663,6 +663,8 @@ static int isPlaneNameMissing(const char *name) {
     return vanillaPlaneNamed(name) < 0 && !findCustomPlane(name);
 }
 
+#define PLANE_REFUSED_FORMAT(log) "Plane '%s' refused, see " log
+
 static size_t missingPlanesText(char *text, size_t size, int *missing) {
     size_t n = 0;
     int count = 0;
@@ -672,7 +674,7 @@ static size_t missingPlanesText(char *text, size_t size, int *missing) {
         if (!isPlaneNameMissing(p->name)) continue;
         if (count++ >= MISSING_PLANE_ENTRIES) continue;
         appendText(text, size, &n, "%sError in %s '%s' at line %d\n\n", n ? "\n\n" : "", p->script ? "script" : "mod", p->file, p->line);
-        if (refusedPlaneMod(p->name)) appendText(text, size, &n, "Plane '%s' refused, see coe5mod.log", p->name);
+        if (refusedPlaneMod(p->name)) appendText(text, size, &n, PLANE_REFUSED_FORMAT(LOG_SHOWN_PATH), p->name);
         else appendText(text, size, &n, "No plane called '%s'", p->name);
     }
     appendPlaneProblems(text, size, &n, &count);

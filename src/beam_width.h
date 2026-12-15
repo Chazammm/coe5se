@@ -222,9 +222,9 @@ static int gameBeamUnitAt(int x, int y) { return GAME_FN(int (*)(int, int), RVA_
 
 typedef int (*AddFlyWeaponFn)(int attacker, int weapon, unsigned long long dmg, int type, int fromX, int fromY, int toX, int toY, int n);
 static int beamAddFlyWeapon(int attacker, int weapon, unsigned long long dmg, int type, int fromX, int fromY, int toX, int toY, int n) {
-    int ok = GAME_FN(AddFlyWeaponFn, RVA_ADD_FLY_WEAPON)(attacker, weapon, dmg, type, fromX, fromY, toX, toY, n);
-    if (ok) beamFlyLaunched(attacker, weapon, toX, toY);
-    return ok;
+    int answer = GAME_FN(AddFlyWeaponFn, RVA_ADD_FLY_WEAPON)(attacker, weapon, dmg, type, fromX, fromY, toX, toY, n);
+    beamFlyLaunched(attacker, weapon, toX, toY);
+    return answer;
 }
 static void gameFlyWeaponDrawFx(int index) { GAME_FN(void (*)(int), RVA_FLY_WEAPON_DRAW_FX)(index); }
 static void beamFlyDrawGame(int index) { beamFlyDraw(index, gameFlyWeaponDrawFx); }

@@ -54,6 +54,12 @@ static int okBox(const char *title, const char *text) {
 }
 static void okBoxOrLog(const char *title, const char *text);
 
+// ---- The log, as the player sees it named --------------------------------------------------------
+#define LOG_SHOWN_PATH_FOR(sep) LOG_FOLDER sep LOG_FILE
+#define LOG_SHOWN_PATH          LOG_SHOWN_PATH_FOR(LOG_PATH_SEP)
+#define LEFT_OUT_MORE_FORMAT(log) "...and %d more. See " log "."
+#define LEFT_OUT_MORE_SIZE        80
+
 // ---- Refusals ----------------------------------------------------------------------------------
 #define MAX_REFUSALS_SEEN 128
 static unsigned int refusalsSeen[MAX_REFUSALS_SEEN];
@@ -275,6 +281,21 @@ static void clearMonsterKeepsWeapons(int monster);
 static void carryWordsBeforePass(int level);
 static void copyMonsterCarryWords(int source, int target);
 static void clearMonsterCarryWords(int monster);
+#define FOREST_MOVE_WORD "forest"
+#define JUNGLE_MOVE_WORD "jungle"
+enum { MOVE_WORD_FOREST, MOVE_WORD_JUNGLE, MOVE_WORD_COUNT };
+enum { MOVE_WORD_MONSTER, MOVE_WORD_ITEM };
+#define MOVE_WORD_PLACE(word, kind) ((word) * 2 + (kind))
+static int moveWordLineHook(const char *line, size_t len, int mod, int level);
+static void moveWordsClearLineHook(const char *line, size_t len, int level);
+static void moveWordsBeforePass(int level);
+static void copyMoveWords(int kind, int source, int target);
+static int moveWordNumber(const char *word);
+static int moveWordOf(int word, int kind, int index);
+static int setMoveWord(int word, int kind, int index, int on);
+static unsigned moveWordCardLines(int unit, int item);
+static void addMoveWordTraitLines(void);
+static int squareMoveCostThroughSite(int commander, int x, int y, int flag);
 static void transportWordsBeforePass(int level);
 static void copyTransportWords(int source, int target);
 static void clearTransportWords(int monster);
@@ -294,6 +315,18 @@ static void noExplodeAfterPass(int level);
 static void noExplodeBeforePass(int level);
 static void beamWidthBeforePass(int level);
 static void beamWidthTextLine(int weapon);
+static void minRangeBeforePass(int level);
+static void minRangeTextLine(int weapon);
+static int minRangeOf(int weapon);
+static int setMinRange(int weapon, int squares);
+static void chainBeforePass(int level);
+static void chainTextLine(int weapon);
+static int chainOf(int weapon);
+static void clearChainWords(int weapon);
+static int chainFieldOf(int weapon, int field);
+static int setChainField(int weapon, int field, int value);
+static int chainFieldInRange(int field, long long value);
+static int chainWordField(const char *word, int *value);
 static void lookColorBeforePass(int level);
 static int beamFlyDraws(int index);
 static void recBonusLineHook(const char *line, size_t len, int mod, int level);
@@ -778,11 +811,11 @@ static unsigned char *siteCallTarget(CallSite site) {
     unsigned char *generated = generatedSiteTarget(site);
     if (generated) return generated;
     if (site == SITE_TOP_BAR_INCOME) return (unsigned char *)topBarIncomeAsGame;
-    if (site == SITE_SQUARE_PANEL_WRAP) return (unsigned char *)squarePanelWrapAsGame;
+    if (site == SITE_SQUARE_PANEL_LINE_BREAK) return (unsigned char *)squarePanelWrapAsGame;
     if (site == SITE_WEAPON_HIT) return (unsigned char *)weaponHitDamageAsGame;
     if (site == SITE_BATTLE_TARGET_CHECK) return (unsigned char *)targetCheckAsGame;
-    if (site == SITE_UNIT_RESISTANCES) return (unsigned char *)unitResistancesAsGame;
-    if (site == SITE_UNIT_FLAGS) return (unsigned char *)unitFlagsAsGame;
+    if (site == SITE_UNIT_TRAIT_FLAGS) return (unsigned char *)unitResistancesAsGame;
+    if (site == SITE_UNIT_MOVE_FLAGS) return (unsigned char *)unitFlagsAsGame;
     if (site == SITE_UNIT_MAX_HP) return (unsigned char *)unitMaxHpAsGame;
     if (site == SITE_UNIT_BANISHABLE) return (unsigned char *)unitBanishableAsGame;
     if (site == SITE_BANISH_DESTINATION) return (unsigned char *)banishDestinationAsGame;
@@ -808,8 +841,8 @@ static int isSiteCall(const unsigned char *call, const unsigned char *target, co
 
 static int siteRunByCoe5se(CallSite site) {
     return site == SITE_MAP_DRAW || site == SITE_BATTLE_DRAW || site == SITE_TOP_BAR_INCOME || site == SITE_WEAPON_HIT ||
-           site == SITE_BATTLE_TARGET_CHECK || site == SITE_SQUARE_PANEL_WRAP || site == SITE_UNIT_RESISTANCES ||
-           site == SITE_UNIT_FLAGS || site == SITE_UNIT_MAX_HP || site == SITE_MODS_READ || site == SITE_RITUAL_CAN_CAST ||
+           site == SITE_BATTLE_TARGET_CHECK || site == SITE_SQUARE_PANEL_LINE_BREAK || site == SITE_UNIT_TRAIT_FLAGS ||
+           site == SITE_UNIT_MOVE_FLAGS || site == SITE_UNIT_MAX_HP || site == SITE_MODS_READ || site == SITE_RITUAL_CAN_CAST ||
            site == SITE_UNIT_BANISHABLE || site == SITE_BANISH_DESTINATION || site == SITE_IMMORTAL_REFORM || site == SITE_UNIT_HEAL_RATE ||
            site == SITE_ATTACK_INIT;
 }
@@ -998,13 +1031,13 @@ static void *makeGate(void *hook, void *next, GateKind kind) {
     X(SITE_NEW_UNIT) X(SITE_REMOVE_UNIT) X(SITE_TURN_UNIT_UPKEEP) X(SITE_SQUARE_UPKEEP) X(SITE_RECRUIT_BUY) X(SITE_PROMOTE_UNIT) \
     X(SITE_MASTERY_TRANSFORM) X(SITE_BATTLE_SETUP) X(SITE_BATTLE_SETUP_SIDE) X(SITE_BATTLE_SETUP_AMBUSH) X(SITE_BATTLE_TURN_EFFECTS) \
     X(SITE_BATTLE_TRANSFORM) X(SITE_FOUND_ITEM) X(SITE_REMOVE_DEAD_PLAYERS) X(SITE_CREATE_CITADEL) X(SITE_INQUISITION_SPAWN) X(SITE_ANIMAL_SUMMONING) X(SITE_ORDER_SLAVE_HUNT) X(SITE_ORDER_EAT_VILLAGE) \
-    X(SITE_UPDATE_VOID) X(SITE_VOID_SHUFFLE) X(SITE_PLANESHIFT_UNIT) X(SITE_NEW_PORTAL_PAIR) X(SITE_PLANE_DISCOVERED_PASS) X(SITE_MOVE_INFERNO_PLAYER) X(SITE_MOVE_HADES_PLAYER) X(SITE_MOVE_CELESTIAL_PLAYER) X(SITE_POPULATE_CELESTIAL) X(SITE_POPULATE_SKY) X(SITE_POPULATE_AGARTHA) X(SITE_POPULATE_INFERNO) X(SITE_POPULATE_HADES) X(SITE_POPULATE_AZTLAN) X(SITE_POPULATE_PRIMAL) X(SITE_POPULATE_ELEMENTAL) X(SITE_PLANE_RISE_TO_ELYSIUM) X(SITE_ENLARGE_PLANE) X(SITE_GEN_FLOOD_PLANE) X(SITE_ADDPLANE) X(SITE_LOAD_MAP_PLANE) X(SITE_UNIT_ADD_XP) X(SITE_USE_SPECIAL_SITE) X(SITE_LONER_STEP) X(SITE_REMOVE_TEMP_MEN) X(SITE_MOVE_WANDERING_MONSTERS) X(SITE_MOVE_PLAYER_STUPIDS) X(SITE_OVERRUN_CHECK) X(SITE_KILL_UNIT) X(SITE_SUBTRACT_UNIT_HP) X(SITE_CONTINUE_MOVE_ORDERS) X(SITE_HUMAN_MULTI_MOVE) X(SITE_GROUP_MOVE) X(SITE_MOVE_ORDER_ROUTE) X(SITE_UNIT_REMOVE_ITEM) X(SITE_MEMORIZE_SPELL) X(SITE_LEARN_RANDOM_SPELL) X(SITE_GET_START_RITUALS) X(SITE_COMMANDER_LEARN_RITUAL) X(SITE_PLAYER_RANDOM_BLESSING) X(SITE_ADD_PLAYER_BLESSING) X(SITE_REMOVE_ENCHANT) X(SITE_RITUAL_PAY_COSTS) X(SITE_RITUAL_FAR_SUMMON_UNITS) X(SITE_PRIEST_FREESPAWN) X(SITE_EVENT_KILL_SQUARE) X(SITE_GIVE_ITEM_BY_NAME) X(SITE_TAKE_ITEM_BY_NAME) X(SITE_GIVE_RANDOM_ITEM) X(SITE_SQUAREEVENT_START) X(SITE_TERRAIN_PRESENT_RESCAN) X(SITE_SHOP_OFFER_MESSAGE) X(SITE_WORLD_FIRE_UPDATE) X(SITE_EVENT_VAR_CHANGED) X(SITE_CONSCRIPTION) X(SITE_GAME_STATISTICS) X(SITE_ALTER_TERRAIN) X(SITE_RUIN_SQUARE) X(SITE_DESTROY_GATEWAY) X(SITE_DIG_TUNNEL_SQUARE) X(SITE_MONTH_SQUARE_RESET) X(SITE_ROLL_CLASS) X(SITE_RESET_INCOME_CACHES) \
-    X(SITE_TEAM_START_LOCATIONS) X(SITE_TRIM_TEAM_LOCATIONS) X(SITE_SWAP_TEAM_LOCATIONS) X(SITE_CREATE_CITADELS_STEP) X(SITE_FIX_PORTALS) X(SITE_VOID_FLUCTUATIONS) X(SITE_PLANESHIFT_COMMANDER) X(SITE_MIST_SPREAD) X(SITE_TEMPERATURE_CHANGE) X(SITE_ELEMENTAL_ANOMALY_SPAWN) X(SITE_UNIT_SWALLOW) X(SITE_UNIT_UNSWALLOW) X(SITE_LIFEFORCE_DRAIN_UNIT) X(SITE_UNIT_CATCH_FIRE) X(SITE_UNIT_CRUSH) X(SITE_REMOVE_BAD_FOLLOWERS) X(SITE_OVERPOP_CULL) X(SITE_MONKEY_CLOAK) X(SITE_RECYCLE_UNITS) X(SITE_RANDOM_TELEPORT) X(SITE_POP_HORRORS) X(SITE_BATTLE_REMOVE_TERRAIN_UNITS) X(SITE_BATTLE_REMOVE_SUNKEN_SHIPS) X(SITE_CREATE_BOATS) X(SITE_BATTLE_TRAPS) X(SITE_BATTLE_ENCHANT_TRAPS) X(SITE_BATTLE_SUMMON_STRING) X(SITE_PAY_SPELL_LIFEFORCE) X(SITE_WORLD_NEWS) X(SITE_SEASON_NEWS) X(SITE_CHECK_GAME_WON) X(SITE_SPY_CAUGHT) X(SITE_TOGGLE_AUTO_RECRUIT) X(SITE_UNITS_TURN_TO_HADES) \
-    X(SITE_ALTER_TERRAIN_RECT) X(SITE_RESPAWN_VOID) X(SITE_BATTLE_SIEGE_UNIT) X(SITE_GATHER_SHIPS) X(SITE_ADVANCE_SHIPS) X(SITE_MOVE_ENCHANTS) X(SITE_MOVE_GEMS) X(SITE_TAINTED_RITUAL_EFFECT) X(SITE_LOCATION_SWAP) X(SITE_APE_POSSESSION) X(SITE_RITUAL_ASK_HEMISPHERE) X(SITE_GET_TITHES) X(SITE_ELIMINATE_PLAYER) X(SITE_FIND_START_SQUARE) X(SITE_TROLL_FOREST_SPAWN) \
+    X(SITE_UPDATE_VOID) X(SITE_VOID_SHUFFLE) X(SITE_PLANESHIFT_UNIT) X(SITE_NEW_PORTAL_PAIR) X(SITE_PLANE_DISCOVERED_PASS) X(SITE_MOVE_INFERNO_PLAYER) X(SITE_MOVE_HADES_PLAYER) X(SITE_MOVE_CELESTIAL_PLAYER) X(SITE_POPULATE_CELESTIAL) X(SITE_POPULATE_SKY) X(SITE_POPULATE_AGARTHA) X(SITE_POPULATE_INFERNO) X(SITE_POPULATE_HADES) X(SITE_POPULATE_AZTLAN) X(SITE_POPULATE_PRIMAL) X(SITE_POPULATE_ELEMENTAL) X(SITE_PLANE_RISE_TO_ELYSIUM) X(SITE_ENLARGE_PLANE) X(SITE_GEN_FLOOD_PLANE) X(SITE_PLACE_PLANE) X(SITE_LOAD_MAP_PLANE) X(SITE_UNIT_ADD_XP) X(SITE_USE_SPECIAL_LOCATION) X(SITE_LONER_STEP) X(SITE_BATTLE_REMOVE_TEMP_UNITS) X(SITE_MOVE_WANDERING_MONSTERS) X(SITE_MOVE_PLAYER_STUPIDS) X(SITE_OVERRUN_CHECK) X(SITE_KILL_UNIT) X(SITE_SUBTRACT_UNIT_HP) X(SITE_CONTINUE_MOVE_ORDERS) X(SITE_HUMAN_MULTI_MOVE) X(SITE_GROUP_MOVE) X(SITE_MOVE_ORDER_ROUTE) X(SITE_UNIT_REMOVE_ITEM) X(SITE_MEMORIZE_SPELL) X(SITE_LEARN_RANDOM_SPELL) X(SITE_GET_START_RITUALS) X(SITE_COMMANDER_LEARN_RITUAL) X(SITE_PLAYER_RANDOM_BLESSING) X(SITE_ADD_PLAYER_BLESSING) X(SITE_REMOVE_ENCHANT) X(SITE_RITUAL_PAY_COSTS) X(SITE_RITUAL_FAR_SUMMON_UNITS) X(SITE_VOICE_OF_EL_FREE_UNITS) X(SITE_EVENT_KILL_SQUARE) X(SITE_GIVE_ITEM_BY_NAME) X(SITE_TAKE_ITEM_BY_NAME) X(SITE_GIVE_RANDOM_ITEM) X(SITE_SQUAREEVENT_START) X(SITE_TERRAIN_PRESENT_RESCAN) X(SITE_SHOP_OFFER_MESSAGE) X(SITE_WORLD_FIRE_UPDATE) X(SITE_EVENT_VAR_CHANGED) X(SITE_CONSCRIPTION) X(SITE_GAME_STATISTICS) X(SITE_ALTER_TERRAIN) X(SITE_RUIN_SQUARE) X(SITE_DESTROY_GATEWAY) X(SITE_DIG_TUNNEL_SQUARE) X(SITE_MONTH_SQUARE_RESET) X(SITE_ROLL_CLASS) X(SITE_RESET_INCOME_CACHES) \
+    X(SITE_TEAM_START_LOCATIONS) X(SITE_TRIM_TEAM_LOCATIONS) X(SITE_SWAP_TEAM_LOCATIONS) X(SITE_CREATE_CITADELS_STEP) X(SITE_FIX_PORTALS) X(SITE_VOID_FLUCTUATIONS) X(SITE_PLANESHIFT_COMMANDER) X(SITE_MIST_SPREAD) X(SITE_TEMPERATURE_CHANGE) X(SITE_ELEMENTAL_ANOMALY_SPAWN) X(SITE_UNIT_SWALLOW) X(SITE_UNIT_UNSWALLOW) X(SITE_LIFEFORCE_DRAIN_UNIT) X(SITE_UNIT_CATCH_FIRE) X(SITE_UNIT_CRUSH) X(SITE_REMOVE_BAD_FOLLOWERS) X(SITE_OVERPOP_CULL) X(SITE_MIRROR_CLOAKING) X(SITE_RECYCLE_UNITS) X(SITE_RANDOM_TELEPORT) X(SITE_POP_HORRORS) X(SITE_BATTLE_REMOVE_TERRAIN_UNITS) X(SITE_BATTLE_REMOVE_SUNKEN_SHIPS) X(SITE_CREATE_BOATS) X(SITE_BATTLE_TRAPS) X(SITE_BATTLE_ENCHANT_TRAPS) X(SITE_BATTLE_SUMMON_STRING) X(SITE_PAY_SPELL_LIFEFORCE) X(SITE_WORLD_NEWS) X(SITE_SEASON_NEWS) X(SITE_CHECK_GAME_WON) X(SITE_SPY_CAUGHT) X(SITE_TOGGLE_AUTO_RECRUIT) X(SITE_UNITS_TURN_TO_HADES) \
+    X(SITE_VOID_SPREAD) X(SITE_RESPAWN_VOID) X(SITE_BATTLE_SIEGE_UNIT) X(SITE_GATHER_SHIPS) X(SITE_ADVANCE_SHIPS) X(SITE_MOVE_ENCHANTS) X(SITE_MOVE_GEMS) X(SITE_TAINTED_RITUAL_EFFECT) X(SITE_LOCATION_SWAP) X(SITE_BHUTA_POSSESSION) X(SITE_RITUAL_ASK_DIRECTION) X(SITE_GET_TITHES) X(SITE_ELIMINATE_PLAYER) X(SITE_FIND_START_SQUARE) X(SITE_TROLL_FOREST_SPAWN) \
     X(SITE_AI_MAKE_DEFENDERS) X(SITE_AI_REDISTRIBUTE_ITEMS) X(SITE_AI_SHIPS) X(SITE_AI_SHIP_DROP_CREW) X(SITE_AI_SHIP_TAKE_BOAT) X(SITE_AI_SHIP_TAKE_CREW) X(SITE_CHECK_FOLLOWER_LINKS) X(SITE_STEP_BURN_FOREST) X(SITE_ORDER_BURN_FOREST) X(SITE_ORDER_CHOP_FOREST) X(SITE_LIFEFORCE_DRAIN_SQUARE) X(SITE_SPEND_ALL_AP_AT) X(SITE_SWAP_SQUARES) X(SITE_TELEPORT_UNIT) X(SITE_UNIT_CLEAR_BENEFITS) X(SITE_GAME_MENU) X(SITE_ARMY_COMMANDS_MENU) X(SITE_CEREMONY_SCREEN) X(SITE_INCOME_DETAIL_SCREEN) X(SITE_BATTLE_CREATE_TREES) X(SITE_BATTLE_DEPLOY) X(SITE_BATTLE_FIGHT_MOVE) X(SITE_BATTLE_FLY_MOVE) X(SITE_BATTLE_FLEE) X(SITE_BATTLE_FEAR_CHECK) X(SITE_BATTLE_CLOUD_STEP) X(SITE_BATTLE_ENSNARE_CHECK) X(SITE_BATTLE_ENSNARE_RELEASE) X(SITE_BATTLE_WALL_ENCHANTS) X(SITE_BATTLE_WALL_EFFECTS) X(SITE_BATTLE_START_SETUP) X(SITE_BATTLE_TUNNEL_MOVE) X(SITE_BATTLE_BANISH) X(SITE_BATTLE_DEPLOY_UNIT) X(SITE_BATTLE_AFTER_FIGHT_UPKEEP) X(SITE_BATTLE_AFTERMATH_RETURN) X(SITE_BATTLE_MR_ROLL) X(SITE_BATTLE_SUMMON_WEAPON) X(SITE_BATTLE_GATE_SWAP) X(SITE_BATTLE_SPREAD_COLLAPSE) X(SITE_UNIT_CURE_AFFLICTION) X(SITE_UNIT_HP_SHAPE_CHANGE) X(SITE_BERSERK_END) \
     X(SITE_UNIT_RANDOM_AFFLICTION) X(SITE_REVEAL_TERRAIN_ON_PLANE) X(SITE_NEAR_TERRAIN_SQUARE) X(SITE_PLAY_SAMPLE) X(SITE_GROVE_REVERSION) X(SITE_PUT_RARE_SQUARE) X(SITE_RANDOM_ITEM_PICK) \
-    X(SITE_CREATE_RANDOM_MAP) X(SITE_WORLD_PART_TERRAIN) X(SITE_MAPGEN_REMOVE_SMALL_ISLANDS) X(SITE_MAPGEN_RIVER_CROSSINGS) X(SITE_MAPGEN_ANCIENT_FOREST) X(SITE_MAPGEN_CLEAR_AREA) X(SITE_MAPGEN_ADJUST_TEMPERATURE) X(SITE_MARK_RIVER) X(SITE_GEN_DIAGONAL_FIX) X(SITE_GEN_UPDATE_MOIST_WALLS) X(SITE_GEN_TERRAIN_BLOB) X(SITE_CREATE_CELESTIAL_PLANE) X(SITE_CREATE_SKY_PLANE) X(SITE_CREATE_AGARTHA_PLANE) X(SITE_CREATE_INFERNO_PLANE) X(SITE_CREATE_HADES_PLANE) X(SITE_CREATE_ELEMENTAL_PLANE) X(SITE_LOAD_AZTLAN_PLANE) X(SITE_LOAD_PRIMAL_PLANE) X(SITE_AUTO_RECRUIT) X(SITE_USE_LIBRARY) X(SITE_ADD_GROUND_ITEMS) X(SITE_VOID_INSANITY) X(SITE_WANDERER_PICK_TARGET) X(SITE_WANDERER_PICK_UP) X(SITE_SET_HOLDIT) \
-    X(SITE_LIBRARY_SCREEN) X(SITE_CHOP_BURN_SCREEN) X(SITE_SLAVE_HUNT_SCREEN) X(SITE_UNIT_STATS_SCREEN) X(SITE_ITEM_INFO_SCREEN) X(SITE_WEAPON_INFO_WINDOW) X(SITE_PLANE_INFO_SCREEN) X(SITE_BATTLE_INTRO_SCREEN) X(SITE_COMMANDER_SET_DONE) X(SITE_SELECT_NEXT_COMMANDER) X(SITE_SELECT_PREV_COMMANDER) \
+    X(SITE_CREATE_RANDOM_MAP) X(SITE_WORLD_PART_TERRAIN) X(SITE_GEN_REMOVE_SMALL_ISLANDS) X(SITE_GEN_RIVER_CROSSINGS) X(SITE_GEN_ANCIENT_FOREST) X(SITE_GEN_CLEAR_AREA) X(SITE_GEN_ADJUST_TEMPERATURE) X(SITE_MARK_RIVER) X(SITE_GEN_DIAGONAL_FIX) X(SITE_GEN_UPDATE_MOIST_WALLS) X(SITE_GEN_TERRAIN_BLOB) X(SITE_CREATE_CELESTIAL_PLANE) X(SITE_CREATE_SKY_PLANE) X(SITE_CREATE_AGARTHA_PLANE) X(SITE_CREATE_INFERNO_PLANE) X(SITE_CREATE_HADES_PLANE) X(SITE_CREATE_ELEMENTAL_PLANE) X(SITE_LOAD_AZTLAN_PLANE) X(SITE_LOAD_PRIMAL_PLANE) X(SITE_AUTO_RECRUIT) X(SITE_USE_LIBRARY) X(SITE_ADD_GROUND_ITEMS) X(SITE_VOID_INSANITY) X(SITE_WANDERER_PICK_TARGET) X(SITE_WANDERER_PICK_UP) X(SITE_SET_HOLDIT) \
+    X(SITE_LIBRARY_SCREEN) X(SITE_CHOP_BURN_SCREEN) X(SITE_SLAVE_HUNT_SCREEN) X(SITE_UNIT_STATS_SCREEN) X(SITE_ITEM_INFO_SCREEN) X(SITE_WEAPON_INFO_SCREEN) X(SITE_PLANE_INFO_SCREEN) X(SITE_BATTLE_INTRO_SCREEN) X(SITE_COMMANDER_SET_DONE) X(SITE_SELECT_NEXT_COMMANDER) X(SITE_SELECT_PREV_COMMANDER) \
     X(SITE_RUN_HATREDS) X(SITE_SANDSTORM_CLOUD_UPDATE) X(SITE_TAINTED_MAGIC_PASS) X(SITE_HERO_ARRIVAL) X(SITE_CLEAN_SQUARE) X(SITE_ADJUST_FOR_SNOW) X(SITE_START_TUNE) X(SITE_SQUARE_SET_OWNER) X(SITE_TEAMLESS_OWN_TEAM) X(SITE_ADD_BENEFIT) X(SITE_SOCIETY_PRESETS) X(SITE_MOVE_STEP_AFTER) X(SITE_NUMBER_BOX) \
     X(SITE_ENCHANTS_DESTROYED_AT) X(SITE_STORM_SPAWN) X(SITE_WILD_SPAWN) X(SITE_REVELS_SPAWN) X(SITE_HORROR_LORD_PICK) X(SITE_CLIENT_TURN) X(SITE_MODS_READ) \
     X(SITE_PLAYER_GOLD_INCOME) X(SITE_PLAYER_IRON_INCOME) X(SITE_PLAYER_HERBS_INCOME) X(SITE_PLAYER_FUNGUS_INCOME) \
@@ -1012,7 +1045,7 @@ static void *makeGate(void *hook, void *next, GateKind kind) {
     X(SITE_PLAYER_RELICS_INCOME) X(SITE_PLAYER_LIFEFORCE_INCOME) X(SITE_PLAYER_GEM_INCOME) X(SITE_TRADE_INCOME_APPLY) \
     X(SITE_RITUAL_COST_PERCENT)
 
-#define OBSERVABLE_WRAP_SITES(X) X(SITE_DOATTACK) X(SITE_BATTLE_ADVANCE_UNIT)
+#define OBSERVABLE_WRAP_SITES(X) X(SITE_BATTLE_ATTACK) X(SITE_BATTLE_ADVANCE_UNIT)
 #define OBSERVED_SITES(X) OBSERVE_ONLY_SITES(X) OBSERVABLE_WRAP_SITES(X)
 
 static int isInternalSite(CallSite site) {
@@ -1771,8 +1804,11 @@ static SettingEntry *drawnPluginEntry(int j) {
     return NULL;
 }
 
+#define SETTING_LEFT_OUT_TIP_FORMAT(log) "In %.200s. Logged in " log "."
+#define SETTING_LEFT_OUT_TIP_SIZE        400
+
 static void drawPluginRejections(const char *mod, int *open) {
-    char tip[400];
+    char tip[SETTING_LEFT_OUT_TIP_SIZE];
     for (int i = 0; i < entryCount; i++) {
         const SettingEntry *e = entries[i];
         if (e->type != ENTRY_LEFT_OUT || _stricmp(e->mod, mod)) continue;
@@ -1782,7 +1818,7 @@ static void drawPluginRejections(const char *mod, int *open) {
             *open = 1;
         }
         textButton(0, e->problem);
-        snprintf(tip, sizeof tip, "In %.200s. Logged in coe5mod.log.", e->section);
+        snprintf(tip, sizeof tip, SETTING_LEFT_OUT_TIP_FORMAT(LOG_SHOWN_PATH), e->section);
         tooltip(tip);
     }
 }
@@ -1873,9 +1909,11 @@ static const char *pluginRowNote(const PluginEntry *p) {
     }
 }
 
+#define PLUGIN_FAILED_TIP(log) "Failed to load. Check " log ". "
+
 static const char *pluginTipNote(const PluginEntry *p) {
     switch (p->found.state) {
-    case PLUGIN_FAILED: return "Failed to load. Check coe5mod.log. ";
+    case PLUGIN_FAILED: return PLUGIN_FAILED_TIP(LOG_SHOWN_PATH);
     case PLUGIN_CONFLICT:
         return "Not loaded: duplicate mod or DLL name. Mods directory copy takes priority; otherwise "
                "neither loads. ";
@@ -1909,7 +1947,7 @@ static void coe5sePageScreen(void) {
             PluginEntry *p = &plugins[i];
             const FoundLine *f = &p->found;
             const char *version = pluginModVersion(f->path);
-            char row[224], heldRow[64] = "", heldTip[400] = "";
+            char row[224], heldRow[64] = "", heldTip[PLUGIN_HELD_TIP_SIZE] = "";
             int held = pluginRefusalText(f->name, heldRow, sizeof heldRow, heldTip, sizeof heldTip);
             snprintf(row, sizeof row, "%s%s%s%s", p->name, version[0] ? " " : "", version, held ? heldRow : pluginRowNote(p));
             textButton(0, row);
@@ -1971,6 +2009,7 @@ static u64 modErrorDialogWrapper(u64 title, u64 text, u64 a3, u64 a4, u64 a5, u6
 #include "load_order.h"
 #include "platform_warning.h"
 #include "stub_update.h"
+#include "title_version.h"
 #include "ritual_expansion.h"
 #include "spell_path_expansion.h"
 #include "sidecar.h"
@@ -2019,6 +2058,8 @@ static u64 modErrorDialogWrapper(u64 title, u64 text, u64 a3, u64 a4, u64 a5, u6
 #include "heal_army.h"
 #include "look_color.h"
 #include "beam_width.h"
+#include "weapon_min_range.h"
+#include "chain_hits.h"
 #include "no_explode.h"
 #include "trace_filter.h"
 #include "trace_log_file.h"
@@ -2123,6 +2164,7 @@ static u64 modErrorDialogWrapper(u64 title, u64 text, u64 a3, u64 a4, u64 a5, u6
 #include "battle_snapshot.h"
 #include "fanpatch/fanpatch_host.h"
 #include "transport_carry.h"
+#include "forest_move.h"
 #include "item_slot_hooks.h"
 #include "item_slot_card.h"
 #include "attack_init.h"
@@ -2193,8 +2235,7 @@ static void startCoe5se(const char *via) {
     installCrashFilter();
 #endif
     identifyGameBuild();
-    writeLog("coe5se_version", "api=%d game_build=%s game_version=%s", PLUGIN_API_VERSION,
-             gameBuildId, gameBuild ? gameBuild->gameVersion : "unknown");
+    writeVersionLog();
     if (!gameBuild) {
         int blockFound = findOfficialLobbyCall();
         pluginsDeclined = !askLoadOnUnknownGame(blockFound);
@@ -2219,6 +2260,7 @@ static void startCoe5se(const char *via) {
     if (featureOn(FEATURE_STACK_COOKIE)) installStackCookieHook();
 #endif
     if (featureOn(FEATURE_MAIN_MENU)) installMenuHook();
+    if (featureOn(FEATURE_MAIN_MENU)) installTitleVersionLine();
     int modErrorHook = wrapSite(SITE_MOD_ERROR_DIALOG, (void *)modErrorDialogWrapper, (void **)&nextModErrorDialog);
     writeResultLog(modErrorHook, "mod_error_hook_installed", "ok=%d", modErrorHook);
     int textFormat = wrapSite(SITE_TEXT_FORMAT, (void *)textFormatHook, (void **)&nextTextFormat);
@@ -2285,6 +2327,8 @@ static void startCoe5se(const char *via) {
     if (featureOn(FEATURE_GROWTH)) growthInit();
     if (featureOn(FEATURE_BATTLE_TOKENS)) battleTokenWordsInit();
     if (featureOn(FEATURE_WEAPON_TRAITS)) beamWidthInit();
+    if (featureOn(FEATURE_WEAPON_TRAITS)) minRangeInit();
+    if (featureOn(FEATURE_WEAPON_TRAITS)) chainInit();
     if (featureOn(FEATURE_WEAPON_TRAITS)) lookColorInit();
     if (featureOn(FEATURE_WEAPON_TRAITS)) traitLinesInit();
     if (featureOn(FEATURE_NO_EXPLODE)) noExplodeInit();

@@ -25,13 +25,6 @@ static void turnOffTestFieldFinal(void);
 static int testFieldFinalViewActive(void);
 static void turnOffTestFieldTraining(void);
 #ifndef __APPLE__
-// Read the report switch from Mod Settings.
-static int testFieldReportEnabled(void) {
-    finishReading();
-    const ModSetting *set = findDeclaredSetting(COE5SE_MOD, "test_field_report");
-    return set && settingValueNow(set);
-}
-
 static void beginTestFieldReport(void);
 static int finishTestFieldReport(lua_State *L);
 static int testFieldNameClose(void);
@@ -39,6 +32,8 @@ static int restoreTestFieldLog(void);
 static int restoreTestFieldZoom(void);
 static void testFieldBattleCenterBegin(void);
 static void testFieldBattleCenterFinish(void);
+static void testFieldCombatZoomBegin(void);
+static void testFieldCombatZoomFinish(void);
 #endif
 static int installBattleMapHooks(void);
 #ifndef __APPLE__
@@ -973,14 +968,16 @@ static void fightTestFieldNow(void) {
     testField.fighting = 1;
 #ifndef __APPLE__
     testFieldBattleCenterBegin();
+    testFieldCombatZoomBegin();
 #endif
     enterTestFieldCode();
     GAME_FN(void (*)(int, int), RVA_FIGHT_THE_FIGHT)(testField.x, testField.y);
     leaveTestFieldCode();
-    testField.fighting = 0;
 #ifndef __APPLE__
+    testFieldCombatZoomFinish();
     testFieldBattleCenterFinish();
 #endif
+    testField.fighting = 0;
 }
 
 static void fireTestFieldNow(void) {
@@ -1038,7 +1035,7 @@ static int lFightTestField(lua_State *L) {
         if (reason) return refuseTestFieldCall(L, "coe5.fightTestField", reason, 0, "team_a=%d team_b=%d field=unchanged", teamA, teamB);
         beginTestFieldFinal();
 #ifndef __APPLE__
-        if (lua_istable(L, 1) && testFieldReportEnabled()) {
+        if (lua_istable(L, 1)) {
             lua_pushliteral(L, "report");
             lua_rawget(L, 1);
             report = lua_isboolean(L, -1) && lua_toboolean(L, -1);

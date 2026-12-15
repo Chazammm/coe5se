@@ -200,8 +200,9 @@ static int lTestFieldEditorCapabilities(lua_State *L) {
     setIntField(L, "unitRetirement", lifecycle);
     setIntField(L, "clearHeldItems", lifecycle);
     setIntField(L, "battleLogVisibility", lifecycle);
-    setIntField(L, "nativeReportVersion", lifecycle && TEST_FIELD_VERIFIED_WINDOWS_ABI && testFieldReportEnabled());
+    setIntField(L, "nativeReportVersion", lifecycle && TEST_FIELD_VERIFIED_WINDOWS_ABI);
     setIntField(L, "battleZoom", lifecycle && TEST_FIELD_VERIFIED_WINDOWS_ABI);
+    setIntField(L, "battleCombatZoom", lifecycle && TEST_FIELD_VERIFIED_WINDOWS_ABI);
     setIntField(L, "battleViewport", lifecycle && TEST_FIELD_VERIFIED_WINDOWS_ABI);
     setIntField(L, "battleCenter", lifecycle && TEST_FIELD_VERIFIED_WINDOWS_ABI);
     setIntField(L, "nativeMonsterInspectVersion", lifecycle && TEST_FIELD_VERIFIED_WINDOWS_ABI && testFieldTextPollReady);

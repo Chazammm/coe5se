@@ -205,7 +205,7 @@ static unsigned traitListHook(int unit, int monster, unsigned long long flags, u
         if (traitLineShown(&traitLines[i], unit, m) &&
             GAME_FN(AbilityLineFn, RVA_ABILITY_LIST)(traitLineIcon(&traitLines[i]), "%s", traitLines[i].label))
             count++;
-    return count + reformPlaneCardLine(unit) + healArmyCardLines(unit, -1);
+    return count + reformPlaneCardLine(unit) + healArmyCardLines(unit, -1) + moveWordCardLines(unit, -1);
 }
 
 static unsigned itemTraitListHook(int unit, int item, unsigned long long flags, unsigned long long more) {
@@ -217,7 +217,7 @@ static unsigned itemTraitListHook(int unit, int item, unsigned long long flags, 
             if ((traitLines[i].resBit & bits) && GAME_FN(AbilityLineFn, RVA_ABILITY_LIST)(traitLineIcon(&traitLines[i]), "%s", traitLines[i].label))
                 count++;
     }
-    return item >= 0 ? count + healArmyCardLines(-1, item) : count;
+    return item >= 0 ? count + healArmyCardLines(-1, item) + moveWordCardLines(-1, item) : count;
 }
 
 static void findOwnTraitPictures(void) {
@@ -251,6 +251,7 @@ static void addOwnTraitLines(void) {
         int id = addTraitLine(OWN[i].label, OWN[i].text, TRAIT_LINE_DEFAULT_ICON, -1, OWN[i].bit, -1);
         if (id >= 0) traitLines[id].file = OWN[i].file;
     }
+    addMoveWordTraitLines();
 }
 
 static int installTraitListHook(void) {

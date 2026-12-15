@@ -75,6 +75,8 @@ static void runModCommandLineBody(const char *line, int mod, int level) {
     len = strcspn(line, " \t");
     if (featureOn(FEATURE_MOD_SETTINGS) && settingLineHook(line, len, mod, level)) return;
     if (featureOn(FEATURE_MONSTER_FLAGS) && flagOffLineHook(line, len, mod, level)) return;
+    if (featureOn(FEATURE_MONSTER_FLAGS)) moveWordsClearLineHook(line, len, level);
+    if (featureOn(FEATURE_MONSTER_FLAGS) && moveWordLineHook(line, len, mod, level)) return;
     if (featureOn(FEATURE_MONSTER_FLAGS) && itemWordLineHook(line, len, mod, level)) return;
     if (featureOn(FEATURE_WEAPON_TRAITS)) weaponTraitLineHook(line, len, level);
     if (featureOn(FEATURE_BATTLE_TOKENS)) battleTokenLineHook(line, len, level);

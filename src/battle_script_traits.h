@@ -123,7 +123,7 @@ static int putTraitJump(int stub, unsigned rva, int size) {
 
 static int putTraitReads(CallSite site) {
     if (!prepareTraitPage()) return 0;
-    if (site == SITE_UNIT_RESISTANCES) return putTraitJump(TRAIT_STUB_SHIELD, RVA_SETUP_SIDE_SHIELD_READ, TRAIT_READ_MOVED);
+    if (site == SITE_UNIT_TRAIT_FLAGS) return putTraitJump(TRAIT_STUB_SHIELD, RVA_SETUP_SIDE_SHIELD_READ, TRAIT_READ_MOVED);
     int ok = redirectCall(RVA_FIGHT_BATTLE_FAST_A, RVA_UNIT_BATTLE_FAST, traitPage + TRAIT_STUB_AT(TRAIT_STUB_FAST_A),
                           (void *)unitBattleFastWithScripts, "battle_fast_a", NULL);
     ok += redirectCall(RVA_FIGHT_BATTLE_FAST_B, RVA_UNIT_BATTLE_FAST, traitPage + TRAIT_STUB_AT(TRAIT_STUB_FAST_B),
@@ -147,7 +147,7 @@ static void shieldReadMac(StepContext *ctx, const StepHook *hook) {
 
 static int putTraitReads(CallSite site) {
     static StepHook fastA, fastB, teleport, shield;
-    if (site == SITE_UNIT_RESISTANCES) {
+    if (site == SITE_UNIT_TRAIT_FLAGS) {
         shield.handler = shieldReadMac;
         return putStepHookMac(RVA_SETUP_SIDE_SHIELD_READ, &shield, "battle_shield_read", 1);
     }
@@ -161,9 +161,9 @@ static int putTraitReads(CallSite site) {
 
 static void installBattleTraitReads(CallSite site) {
     static int done[SITE_COUNT];
-    if ((site != SITE_UNIT_FLAGS && site != SITE_UNIT_RESISTANCES) || done[site]) return;
+    if ((site != SITE_UNIT_MOVE_FLAGS && site != SITE_UNIT_TRAIT_FLAGS) || done[site]) return;
     done[site] = 1;
-    int parts = site == SITE_UNIT_FLAGS ? 3 : 1;
+    int parts = site == SITE_UNIT_MOVE_FLAGS ? 3 : 1;
     if (!gameCodeMatches) {
         writeLogError("battle_trait_reads_installed", "ok=0 of %d site=%s reason=game_code_differs", parts, SITES[site].name);
         return;

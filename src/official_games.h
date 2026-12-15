@@ -1,4 +1,5 @@
 #pragma once
+#include "coe5se_version.h"
 
 static int officialMode;
 // @platform-split official_block: Windows redirects the call through a stub in a near page, Mac through a trampoline in the header padding
@@ -131,10 +132,14 @@ static void endBlockedOfficialProcess(void) {
 #endif
 }
 
+static void writeVersionLog(void) {
+    writeLog("coe5se_version", "version=%s api=%d game_build=%s game_version=%s", COE5SE_VERSION, PLUGIN_API_VERSION,
+             gameBuildId, gameBuild ? gameBuild->gameVersion : "unknown");
+}
+
 static void startOfficialMode(void) {
     officialMode = 1;
     identifyGameBuild();
-    writeLog("coe5se_version", "api=%d game_build=%s game_version=%s", PLUGIN_API_VERSION, gameBuildId,
-             gameBuild ? gameBuild->gameVersion : "unknown");
+    writeVersionLog();
     endBlockedOfficialProcess();
 }

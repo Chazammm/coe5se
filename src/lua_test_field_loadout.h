@@ -180,7 +180,7 @@ static void writeTestFieldItems(int unit, const short *items) {
 }
 
 static int pushTestFieldLoadoutResult(lua_State *L, lua_Integer unit, const char *reason, int rollback) {
-    if (reason) refuseLuaCall(runningLuaMod(), "coe5.setTestFieldConfiguration", reason, "unit=%lld rollback_verified=%d", (long long)unit, rollback);
+    if (reason) refuseLuaCall(runningLuaMod(), "coe5.setTestFieldLoadout", reason, "unit=%lld rollback_verified=%d", (long long)unit, rollback);
     lua_pushboolean(L, reason == NULL);
     if (reason) lua_pushstring(L, reason);
     else lua_pushnil(L);
@@ -270,11 +270,11 @@ static const char *readTestFieldSchools(lua_State *L, int state, int unit, TestF
 }
 
 static int lTestFieldLoadoutState(lua_State *L) {
-    checkLuaMainThread(L, "coe5.testFieldLoadoutState");
+    checkLuaMainThread(L, "coe5.testFieldLoadout");
     LuaScript *script = checkLuaScript(L);
     lua_Integer unit = -1;
     const char *reason = readTestFieldInteger(L, 1, &unit) && unit >= 0 && unit < UNIT_TABLE_MAX ? testFieldLoadoutProblem(script, (int)unit) : "bad_unit";
-    if (reason) return refuseTestFieldCall(L, "coe5.testFieldLoadoutState", reason, 1, "unit=%lld", (long long)unit);
+    if (reason) return refuseTestFieldCall(L, "coe5.testFieldLoadout", reason, 1, "unit=%lld", (long long)unit);
     TestFieldCasterSnapshot caster;
     readTestFieldCaster((int)unit, &caster);
     lua_newtable(L);
@@ -341,7 +341,7 @@ static int lTestFieldLoadoutState(lua_State *L) {
 }
 
 static int lSetTestFieldConfiguration(lua_State *L) {
-    checkLuaMainThread(L, "coe5.setTestFieldConfiguration");
+    checkLuaMainThread(L, "coe5.setTestFieldLoadout");
     LuaScript *script = checkLuaScript(L);
     lua_Integer unit = -1;
     const char *reason = readTestFieldInteger(L, 1, &unit) && unit >= 0 && unit < UNIT_TABLE_MAX ? testFieldLoadoutProblem(script, (int)unit) : "bad_unit";

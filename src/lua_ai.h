@@ -2,7 +2,7 @@
 
 // ---- AI routes: coe5.route --------------------------------------------------------------------
 static const CallSite AI_MOVE_SITES[] = {SITE_AI_RALLY, SITE_AI_FRIENDLY_MOVE, SITE_AI_CONQUER, SITE_AI_EXPLORE, SITE_AI_FAR_EXPLORE,
-                                         SITE_AI_MOVE_COMSTR};
+                                         SITE_AI_MOVE_BATTLE_STRENGTH};
 static int aiMoveSiteRunning(void) {
     for (size_t i = 0; i < sizeof AI_MOVE_SITES / sizeof AI_MOVE_SITES[0]; i++)
         if (luaSiteDepth[AI_MOVE_SITES[i]]) return 1;
@@ -850,11 +850,11 @@ static int lAiRitualBad(lua_State *L) {
 }
 static int lAiRitualBadTime(lua_State *L) {
     int commander, ritual;
-    if (!aiRitualTestArgs(L, "coe5.aiRitualBadTime", &commander, &ritual)) return 0;
+    if (!aiRitualTestArgs(L, "coe5.aiRitualShouldWait", &commander, &ritual)) return 0;
     lua_Integer x = luaL_optinteger(L, 3, -1), y = luaL_optinteger(L, 4, -1);
     int caster = x == -1 && y == -1;
     if (!caster && (x < 0 || y < 0 || x >= G32(RVA_MAP_DEPTH) || y >= G32(RVA_MAP_H) || x >= MAP_COLUMNS_MAX || y >= MAP_COLUMN_SQUARES)) {
-        refuseLuaCall(runningLuaMod(), "coe5.aiRitualBadTime", "off_map", "commander=%d ritual=%d x=%lld y=%lld", commander, ritual, (long long)x,
+        refuseLuaCall(runningLuaMod(), "coe5.aiRitualShouldWait", "off_map", "commander=%d ritual=%d x=%lld y=%lld", commander, ritual, (long long)x,
                       (long long)y);
         return 0;
     }

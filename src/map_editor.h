@@ -89,6 +89,7 @@ static void gateMapEditorDraw(void) {
             drawUiButtons();
             drawSettingsTrees();
             drawSteamCodeCursor();
+            drawTitleVersionLine();
             return;
         }
         previewBeforeMapDraw();
